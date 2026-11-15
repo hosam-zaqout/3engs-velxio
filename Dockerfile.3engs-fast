@@ -1,0 +1,6 @@
+# 3ENG.s fast path — backend/nginx-only changes. Starts from the last full
+# image (frontend + base already inside) and overlays the Python app.
+ARG PREV_IMAGE=us-central1-docker.pkg.dev/engs-website/sim/velxio:latest
+FROM ${PREV_IMAGE}
+COPY backend/app/ /app/app/
+COPY docker/nginx.conf /etc/nginx/conf.d/default.conf

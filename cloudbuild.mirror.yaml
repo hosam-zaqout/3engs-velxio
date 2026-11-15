@@ -1,0 +1,14 @@
+# One-off (and whenever upstream Velxio updates): copy the public base image
+# next to our builds so every build pulls it from Artifact Registry (same
+# region) instead of ghcr.io.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["pull", "ghcr.io/davidmonterocrespo24/velxio:master"]
+  - name: gcr.io/cloud-builders/docker
+    args: ["tag", "ghcr.io/davidmonterocrespo24/velxio:master", "us-central1-docker.pkg.dev/$PROJECT_ID/sim/velxio-base:master"]
+images:
+  - us-central1-docker.pkg.dev/$PROJECT_ID/sim/velxio-base:master
+options:
+  machineType: E2_HIGHCPU_8
+  diskSizeGb: 100
+timeout: 3600s

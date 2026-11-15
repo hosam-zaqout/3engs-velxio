@@ -143,6 +143,14 @@ _RISCV_BOARDS = {'esp32-c3', 'xiao-esp32-c3', 'aitewinrobot-esp32c3-supermini'}
 
 # ── UART buffer ───────────────────────────────────────────────────────────────
 
+def _threeengs_socket_for(client_id: str):
+    try:
+        from app.threeengs_localnet import socket_for
+        return socket_for(client_id)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 class _UartBuffer:
     """Accumulate bytes per UART channel, flush on newline or size limit."""
 
@@ -333,6 +341,8 @@ class EspLibManager:
             'sensors':           sensors or [],
             'wifi_enabled':      wifi_enabled,
             'wifi_hostfwd_port': wifi_hostfwd_port,
+            # 3ENG.s: local network bridge (None = normal slirp networking)
+            'net_socket':        _threeengs_socket_for(client_id),
             # The board's SPI bus as the tab sees it, in the config rather than
             # in a command after the start: the guest can clock a byte before a
             # command would arrive (project board-buses-2026-09, F4).

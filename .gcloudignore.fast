@@ -1,0 +1,9 @@
+# fast path uploads only the backend + nginx config
+*
+!backend/
+!backend/**
+!docker/
+!docker/**
+!Dockerfile.3engs-fast
+backend/tests/
+**/__pycache__/

@@ -5,7 +5,7 @@
 # ESP-IDF and arduino-esp32. We only rebuild the frontend and overlay the
 # backend app + nginx config.
 
-ARG BASE_IMAGE=ghcr.io/davidmonterocrespo24/velxio:master
+ARG BASE_IMAGE=us-central1-docker.pkg.dev/engs-website/sim/velxio-base:master
 
 FROM node:20 AS frontend
 WORKDIR /app

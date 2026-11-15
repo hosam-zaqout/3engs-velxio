@@ -423,7 +423,7 @@ _WIFI_MAC_RANGES = ((0x3ff73000, 0x3ff74000), (0x60033000, 0x60034000))
 
 
 def wifi_nic_arg(machine: str, wifi_enabled: bool,
-                 hostfwd_port: int = 0) -> str | None:
+                 hostfwd_port: int = 0, net_socket: str | None = None) -> str | None:
     """The `-nic` value for this machine, or None if it gets no radio.
 
     On the classic ESP32 the radio is attached whether or not the sketch
@@ -473,7 +473,7 @@ def wifi_nic_arg(machine: str, wifi_enabled: bool,
         # the NIC), so handing it one would leave an unconsumed netdev.
         return None
     # 3ENG.s net-lab experiment: raw-frame socket instead of slirp.
-    _sock = os.environ.get('THREEENGS_NET_SOCKET', '').strip()
+    _sock = (net_socket or os.environ.get('THREEENGS_NET_SOCKET', '')).strip()
     if _sock:
         return f'socket,model={model},connect={_sock}'
     arg = f'user,model={model},net=192.168.4.0/24'
@@ -893,7 +893,7 @@ def main() -> None:  # noqa: C901  (complexity OK for inline worker)
     # ── WiFi NIC (slirp user-mode networking) ──────────────────────────────
     # Always present on the classic ESP32, on the C3 only for a sketch that
     # uses WiFi — see wifi_nic_arg().
-    nic_arg = wifi_nic_arg(machine, wifi_enabled, wifi_hostfwd_port)
+    nic_arg = wifi_nic_arg(machine, wifi_enabled, wifi_hostfwd_port, cfg.get('net_socket'))
     if nic_arg:
         args_list.extend([b'-nic', nic_arg.encode()])
         _log(f'WiFi radio attached (sketch wants WiFi: {wifi_enabled}): -nic {nic_arg}')

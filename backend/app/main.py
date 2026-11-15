@@ -94,8 +94,11 @@ app.add_middleware(
 )
 
 # 3ENG.s: Firebase sign-in + weekly compile quota (see app/threeengs_gate.py)
-from app.threeengs_gate import ThreeEngsGate  # noqa: E402
+from app.threeengs_gate import ThreeEngsGate
+from app import threeengs_localnet, threeengs_netlab  # noqa: E402
 app.add_middleware(ThreeEngsGate)
+app.include_router(threeengs_localnet.router)  # 3ENG.s local network bridge
+app.include_router(threeengs_netlab.router)    # 3ENG.s net-lab probe (test service only)
 
 # Include routers
 app.include_router(compile.router, prefix="/api/compile", tags=["compilation"])

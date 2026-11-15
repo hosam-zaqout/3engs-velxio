@@ -20,6 +20,24 @@ import struct
 
 logger = logging.getLogger("threeengs.netlab")
 
+from fastapi import APIRouter  # noqa: E402
+
+router = APIRouter()
+
+
+@router.get("/api/3engs/netlab/probe")
+async def probe(path: str = "/"):
+    """Test service only: GET http://127.0.0.1:9080<path> through the in-container gateway."""
+    if not ENABLED:
+        return {"enabled": False}
+    import httpx
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as c:
+            r = await c.get("http://127.0.0.1:9080" + path)
+        return {"status": r.status_code, "body": r.text[:300]}
+    except Exception as e:  # noqa: BLE001
+        return {"error": repr(e)}
+
 ENABLED = os.environ.get("THREEENGS_NETLAB") == "1"
 RELAY_PORT = 9012
 GW_BIN = os.environ.get("THREEENGS_WOKWIGW", "/opt/wokwigw/wokwigw")
