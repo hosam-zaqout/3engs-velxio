@@ -19,6 +19,6 @@ if (-not $SA) { $num = & $g projects describe $P --format "value(projectNumber)"
 Write-Host "== cloud build (20-40 min) =="
 & $g builds submit --config cloudbuild.3engs.yaml --project $P --region $R .
 Write-Host "== deploy =="
-& $g run deploy velxio --image "$R-docker.pkg.dev/$P/sim/velxio:latest" --region $R --project $P --port 80 --cpu 4 --memory 8Gi --no-cpu-throttling --min-instances 0 --max-instances 2 --concurrency 20 --timeout 3600 --session-affinity --cpu-boost --allow-unauthenticated --execution-environment gen2 --add-volume "name=cache,type=cloud-storage,bucket=$B" --add-volume-mount "volume=cache,mount-path=/mnt/cache" --update-env-vars "VELXIO_ARTIFACT_CACHE=/mnt/cache/artifacts,VELXIO_ARTIFACT_CACHE_MAX_ENTRIES=5000,VELXIO_ARTIFACT_CACHE_MAX_AGE_S=31536000"
+& $g run deploy velxio --image "$R-docker.pkg.dev/$P/sim/velxio:latest" --region $R --project $P --port 80 --cpu 4 --memory 8Gi --no-cpu-throttling --min-instances 0 --max-instances 1 --concurrency 20 --timeout 3600 --session-affinity --cpu-boost --allow-unauthenticated --execution-environment gen2 --add-volume "name=cache,type=cloud-storage,bucket=$B" --add-volume-mount "volume=cache,mount-path=/mnt/cache" --update-env-vars "VELXIO_ARTIFACT_CACHE=/mnt/cache/artifacts,VELXIO_ARTIFACT_CACHE_MAX_ENTRIES=5000,VELXIO_ARTIFACT_CACHE_MAX_AGE_S=31536000"
 & $g run services describe velxio --region $R --project $P --format "value(status.url)"
 Write-Host "== DONE =="
