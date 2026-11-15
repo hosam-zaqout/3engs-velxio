@@ -50,6 +50,10 @@ _RE_WIFI_DISCONNECT = re.compile(
 _RE_WIFI_BEGIN = re.compile(r'wifi\s*:\s*new\s*:\s*([^,]+)', re.IGNORECASE)
 _RE_WIFI_MODE_STA = re.compile(r'wifi\s*:\s*mode\s*:\s*sta', re.IGNORECASE)
 _RE_WIFI_CONNECTING = re.compile(r'Connecting\s+to\s+WiFi', re.IGNORECASE)
+# 3ENG.s: Arduino-core builds do not log "sta ip:"; the QEMU slirp station
+# lease is always 192.168.4.15 (hostfwd target), so a sketch printing it means
+# the board joined the network. 192.168.4.1 (softAP) is deliberately excluded.
+_RE_SKETCH_STA_IP = re.compile(r'(?<![\d.])(192\.168\.4\.15)(?![\d])')
 
 # ── BLE patterns ─────────────────────────────────────────────────────────────
 
@@ -59,6 +63,9 @@ _RE_BLE_ADV = re.compile(r'(GATTS|GAP_BLE).*advert', re.IGNORECASE)
 
 def parse_wifi_line(line: str) -> WifiEvent | None:
     """Parse a single line for WiFi status. Returns None if no match."""
+    m3 = _RE_SKETCH_STA_IP.search(line)
+    if m3 and not _RE_WIFI_GOT_IP.search(line):
+        return WifiEvent(status='got_ip', ip=m3.group(1))
     if _RE_WIFI_GOT_IP.search(line):
         m = _RE_WIFI_GOT_IP.search(line)
         return WifiEvent(status='got_ip', ip=m.group(1) if m else '')
