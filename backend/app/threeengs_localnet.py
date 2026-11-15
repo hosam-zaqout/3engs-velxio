@@ -99,6 +99,7 @@ class Bridge:
         self.qemu: asyncio.StreamWriter | None = None
         self.tr = MacTranslator()
         self.frames = {"up": 0, "down": 0}
+        self.softap: dict | None = None
 
     async def open(self) -> None:
         self.server = await asyncio.start_server(self._on_qemu, "127.0.0.1", 0)
@@ -147,6 +148,19 @@ class Bridge:
 
 
 _bridges: dict[str, Bridge] = {}
+
+
+def notify_softap(client_id: str, ssid: str, password: str, loop=None) -> None:
+    """The sketch called WiFi.softAP(ssid, password): tell this tab's page, which
+    asks 3ENG Gateway to open a hotspot with the same name and password."""
+    b = _bridges.get(client_id.split("::", 1)[0])
+    if b is None:
+        return
+    b.softap = {"type": "softap", "ssid": ssid, "password": password}
+    if loop is not None:   # called from the worker's stdout reader thread
+        asyncio.run_coroutine_threadsafe(b._send_json(b.softap), loop)
+    else:
+        asyncio.get_event_loop().create_task(b._send_json(b.softap))
 
 
 def socket_for(client_id: str) -> str | None:

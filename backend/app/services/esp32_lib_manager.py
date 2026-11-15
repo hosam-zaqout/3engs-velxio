@@ -776,6 +776,16 @@ class EspLibManager:
                                     continue
                                 inst._3e_line = _acc[_cut + 1:][-512:]
                                 wifi_evts, ble_evts = parse_serial_text(_acc[:_cut + 1])
+                                if '[3ENG-AP]' in _acc:
+                                    try:
+                                        from app.threeengs_softap import parse_marker
+                                        from app.threeengs_localnet import notify_softap
+                                        for _ln in _acc[:_cut + 1].splitlines():
+                                            _ap = parse_marker(_ln)
+                                            if _ap:
+                                                notify_softap(client_id, *_ap, loop=inst.loop)
+                                    except Exception:  # noqa: BLE001
+                                        logger.debug('softap marker', exc_info=True)
                                 for we in wifi_evts:
                                     self._dispatch(inst, 'wifi_status', dict(we))
                                 for be in ble_evts:

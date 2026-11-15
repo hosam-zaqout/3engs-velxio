@@ -742,9 +742,18 @@ def _classify_compile_error(stderr: str, error: str | None) -> str:
 def _resolve_files(request: CompileRequest) -> list[dict[str, str]]:
     """Normalise the multi-file vs legacy single-file request bodies."""
     if request.files:
-        return [{"name": f.name, "content": f.content} for f in request.files]
-    if request.code is not None:
-        return [{"name": "sketch.ino", "content": request.code}]
+        files = [{"name": f.name, "content": f.content} for f in request.files]
+    elif request.code is not None:
+        files = [{"name": "sketch.ino", "content": request.code}]
+    else:
+        files = None
+    if files is not None:
+        # 3ENG.s: WiFi.softAP() sketches join the simulator network as a station
+        # and announce the AP name/password (see app/threeengs_softap.py).
+        if (request.board_fqbn or "").startswith("esp32") and getattr(request, "language", None) in (None, "", "arduino"):
+            from app.threeengs_softap import rewrite_files
+            files = rewrite_files(files)
+        return files
     raise HTTPException(
         status_code=422,
         detail="Provide either 'files' or 'code' in the request body.",
