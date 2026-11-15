@@ -61,7 +61,7 @@ export const LOCALE_META: Record<Locale, LocaleMeta> = {
   ja: { htmlLang: "ja", nativeName: "日本語", ogLocale: "ja_JP", dir: "ltr" },
   ru: { htmlLang: "ru", nativeName: "Русский", ogLocale: "ru_RU", dir: "ltr" },
   // 3ENG.s: Arabic (right-to-left)
-  ar: { htmlLang: "ar", nativeName: "العربية", ogLocale: "ar_AR", dir: "rtl" },
+  ar: { htmlLang: "ar", nativeName: "العربية", ogLocale: "ar_AR", dir: "ltr" }, // LTR on purpose: the editor/canvas layout is not RTL-ready
 };
 
 export function isLocale(value: unknown): value is Locale {
