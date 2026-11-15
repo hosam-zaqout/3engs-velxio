@@ -7,6 +7,13 @@ issued for the `engs-website` Firebase project. Each user gets a weekly quota
 Usage is stored in Firestore `sim_usage/{uid}`; the subscription flag is read
 from `entitlements/{uid}.toolsPro` (written only by the site's payment backend).
 
+A build served from the artifact cache (identical sources already compiled,
+e.g. an unmodified gallery example) is free: /api/compile/start reads the
+pre-check from request.scope["threeengs"], marks cache/dedup hits as free,
+and refuses only NEW builds once the quota is used up. Site admins
+(THREEENGS_ADMIN_EMAILS or users/{uid}.role == "admin", verified e-mail) are
+never counted.
+
 Set THREEENGS_GATE=0 to disable (local development).
 """
 
@@ -25,6 +32,10 @@ PROJECT = os.environ.get("THREEENGS_FIREBASE_PROJECT", "engs-website")
 FREE = int(os.environ.get("THREEENGS_FREE_WEEKLY", "20"))
 PRO = int(os.environ.get("THREEENGS_PRO_WEEKLY", "200"))
 ENABLED = os.environ.get("THREEENGS_GATE", "1") != "0"
+ADMIN_EMAILS = {e.strip().lower() for e in os.environ.get(
+    "THREEENGS_ADMIN_EMAILS", "hosam2564491@gmail.com,info@3engs.com").split(",") if e.strip()}
+# The async compile route that knows about cache hits (see compile.py).
+SMART = "/api/compile/start"
 
 # Requests that cost CPU and therefore count against the quota.
 METERED = ("/api/compile/start", "/api/compile/", "/api/compile-chip/", "/api/compile-rom/")
@@ -58,6 +69,51 @@ def _verify(token: str) -> dict:
 def _week_key(now: _dt.datetime | None = None) -> str:
     y, w, _ = (now or _dt.datetime.utcnow()).isocalendar()
     return f"{y}-W{w:02d}"
+
+
+def _plan(uid: str, claims: dict) -> tuple[int, int, bool, bool]:
+    """(used, limit, pro, admin) for this week, without counting anything."""
+    db = _firestore()
+    admin = False
+    if claims.get("email_verified"):
+        if str(claims.get("email", "")).lower() in ADMIN_EMAILS:
+            admin = True
+        else:
+            u = db.collection("users").document(uid).get()
+            admin = bool(u.exists and (u.to_dict() or {}).get("role") == "admin")
+    ent = db.collection("entitlements").document(uid).get()
+    pro = bool(ent.exists and (ent.to_dict() or {}).get("toolsPro") is True)
+    snap = db.collection("sim_usage").document(uid).get()
+    d = snap.to_dict() if snap.exists else {}
+    used = int(d.get("count", 0)) if d.get("week") == _week_key() else 0
+    return used, (PRO if pro else FREE), pro, admin
+
+
+def _count(uid: str, pro: bool) -> int:
+    """Count one real build (no limit check — the route already enforced it)."""
+    from google.cloud import firestore as gfs
+
+    db = _firestore()
+    ref = db.collection("sim_usage").document(uid)
+    week = _week_key()
+
+    @gfs.transactional
+    def txn(tx):
+        snap = ref.get(transaction=tx)
+        d = snap.to_dict() if snap.exists else {}
+        used = int(d.get("count", 0)) if d.get("week") == week else 0
+        tx.set(ref, {"week": week, "count": used + 1, "pro": pro,
+                     "updatedAt": gfs.SERVER_TIMESTAMP}, merge=True)
+        return used + 1
+
+    return txn(db.transaction())
+
+
+def quota_refusal(info: dict):
+    """402 body for a NEW build once the weekly quota is used up (called by the route)."""
+    return _deny(402, "quota", f"وصلت إلى حد {info['limit']} ترجمة هذا الأسبوع",
+                 f"You reached the limit of {info['limit']} compiles this week",
+                 used=info["used"], limit=info["limit"], pro=info["pro"])
 
 
 def _consume(uid: str) -> tuple[bool, int, int, bool]:
@@ -110,6 +166,25 @@ class ThreeEngsGate(BaseHTTPMiddleware):
             return _deny(401, "login", "انتهت الجلسة، أعد تسجيل الدخول", "Session expired, please sign in again")
         uid = claims.get("uid") or claims.get("sub")
 
+        if metered and path.rstrip("/") == SMART:
+            import asyncio
+            try:
+                used, limit, pro, admin = await asyncio.to_thread(_plan, uid, claims)
+            except Exception as e:
+                print("[3engs-gate] quota error:", repr(e))
+                return _deny(503, "quota_error", "تعذّر التحقق من الرصيد، حاول بعد قليل", "Could not check your quota, try again shortly")
+            info = {"used": used, "limit": limit, "pro": pro, "admin": admin,
+                    "over": (not admin) and used >= limit, "free": False}
+            request.scope["threeengs"] = info
+            resp = await call_next(request)
+            if resp.status_code == 200 and not info["free"] and not admin:
+                try:
+                    used = await asyncio.to_thread(_count, uid, pro)
+                except Exception as e:
+                    print("[3engs-gate] count error:", repr(e))
+            if resp.status_code in (200, 402):
+                resp.headers["X-3engs-Quota"] = json.dumps({"used": used, "limit": limit, "pro": pro})
+            return resp
         if metered:
             try:
                 ok, used, limit, pro = _consume(uid)

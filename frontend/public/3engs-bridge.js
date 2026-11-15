@@ -19,11 +19,23 @@
   window.addEventListener("message", function (ev) {
     if (ALLOWED.indexOf(ev.origin) < 0 || !ev.data || typeof ev.data !== "object") return;
     parentOrigin = ev.origin;
+    if (ev.data.type === "3engs:compile") { clickCompile(0); return; }
     if (ev.data.type === "3engs:token") { token = ev.data.token || null; if (token) { var w = waiters; waiters = []; w.forEach(function (f) { f(); }); } }
   });
   // ask every allowed origin; only the real parent will answer
   ALLOWED.forEach(function (o) { try { parent.postMessage({ type: "3engs:ready" }, o); } catch (e) {} });
 
+  // Admin warm-up (site page ?warm=1): press the editor's Compile button once it is ready
+  function clickCompile(n) {
+    var b = document.querySelector(".tb-btn-compile");
+    if (b && !b.disabled) { b.click(); return; }
+    if (n < 120) setTimeout(function () { clickCompile(n + 1); }, 500);
+    else tell({ type: "3engs:compiled", state: "error", error: "no compile button" });
+  }
+  function watchStatus(url, text) {
+    if (String(url).indexOf("/api/compile/status/") < 0) return;
+    try { var j = JSON.parse(text); if (j && (j.state === "done" || j.state === "error")) tell({ type: "3engs:compiled", state: j.state, success: !!(j.result && j.result.success) }); } catch (e) {}
+  }
   function isApi(url) {
     try { var u = new URL(url, location.href); return u.origin === location.origin && u.pathname.indexOf("/api/") === 0; } catch (e) { return false; }
   }
@@ -43,6 +55,7 @@
       init.headers = h;
     }
     return _fetch.call(this, input, init).then(function (r) {
+      if (isApi(url) && url.indexOf("/api/compile/status/") >= 0) r.clone().text().then(function (t) { watchStatus(url, t); });
       if (isApi(url) && (r.status === 401 || r.status === 402 || r.headers.get("X-3engs-Quota"))) {
         r.clone().text().then(function (t) { report(r.status, t, r.headers.get("X-3engs-Quota")); });
       }
@@ -50,7 +63,7 @@
     });
   };
   var _open = XMLHttpRequest.prototype.open, _send = XMLHttpRequest.prototype.send;
-  XMLHttpRequest.prototype.open = function (m, url) { this.__api = isApi(url); return _open.apply(this, arguments); };
+  XMLHttpRequest.prototype.open = function (m, url) { this.__api = isApi(url); this.__url = url; return _open.apply(this, arguments); };
   XMLHttpRequest.prototype.send = function () {
     var x = this, args = arguments;
     if (x.__api && !token && !x.__waited) { x.__waited = true; whenToken().then(function () { x.send.apply(x, args); }); return; }
@@ -58,6 +71,7 @@
       if (token) { try { x.setRequestHeader("Authorization", "Bearer " + token); } catch (e) {} }
       x.addEventListener("load", function () {
         try { report(x.status, x.responseText, x.getResponseHeader("X-3engs-Quota")); } catch (e) {}
+        try { watchStatus(x.__url, x.responseText); } catch (e) {}
       });
     }
     return _send.apply(this, arguments);

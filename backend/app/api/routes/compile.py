@@ -73,7 +73,7 @@ def _env_int(name: str, default: int, lo: int, hi: int) -> int:
 # docker-compose.yml). 0 bytes = no byte cap.
 ARTIFACT_CACHE_MAX_ENTRIES = _env_int("VELXIO_ARTIFACT_CACHE_MAX_ENTRIES", 400, 10, 100_000)
 ARTIFACT_CACHE_MAX_BYTES = _env_int("VELXIO_ARTIFACT_CACHE_MAX_BYTES", 0, 0, 1 << 40)
-ARTIFACT_CACHE_MAX_AGE_S = 14 * 24 * 3600
+ARTIFACT_CACHE_MAX_AGE_S = _env_int("VELXIO_ARTIFACT_CACHE_MAX_AGE_S", 14 * 24 * 3600, 3600, 10 * 365 * 24 * 3600)  # 3ENG.s: env override
 # A store walks the whole directory to prune; with thousands of entries that
 # is ~100 ms of stat calls, so it runs off the event loop and only every so
 # many stores. The cap is therefore soft by up to this many entries.
@@ -144,7 +144,10 @@ def _artifact_load(key: str) -> dict | None:
         if time.time() - float(built_at) > ARTIFACT_CACHE_MAX_AGE_S:
             path.unlink(missing_ok=True)
             return None
-        os.utime(path, None)  # LRU: touch on read
+        try:
+            os.utime(path, None)  # LRU: touch on read
+        except OSError:
+            pass  # 3ENG.s: the cache lives on a Cloud Storage mount
         return data
     except Exception:
         logger.warning("[compile] artifact cache read failed", exc_info=True)
@@ -1369,6 +1372,13 @@ class CompileStatusResponse(BaseModel):
     priority: bool = False
 
 
+def _threeengs_free(http_request: Request) -> None:
+    """3ENG.s: mark this request as served without a build (not counted)."""
+    info = http_request.scope.get("threeengs")
+    if isinstance(info, dict):
+        info["free"] = True
+
+
 @router.post("/start", response_model=CompileStartResponse)
 async def compile_start(
     request: CompileRequest,
@@ -1451,6 +1461,7 @@ async def compile_start(
                     existing_id, tier,
                 )
             logger.info(f"[compile] dedup hit — reusing job {existing_id}")
+            _threeengs_free(http_request)
             return CompileStartResponse(job_id=existing_id)
 
     # Same sources, same flags, already built: hand the stored artifact back as
@@ -1476,6 +1487,7 @@ async def compile_start(
             "stdout_buffer": cached.get("stdout", ""),
         }
         logger.info("[compile] artifact cache hit — skipping the build")
+        _threeengs_free(http_request)
         await _record_async_metric(
             user_id=user_id,
             project_id=request.project_id,
@@ -1497,6 +1509,12 @@ async def compile_start(
             },
         )
         return CompileStartResponse(job_id=job_id)
+
+    # 3ENG.s: a NEW build needs quota left (cache hits above are free).
+    _tq = http_request.scope.get("threeengs")
+    if _tq and _tq.get("over"):
+        from app.threeengs_gate import quota_refusal
+        return quota_refusal(_tq)
 
     job_id = uuid.uuid4().hex
     COMPILE_JOBS[job_id] = {
