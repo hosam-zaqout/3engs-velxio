@@ -23,10 +23,10 @@ same license. Branch `main` here = the code that is deployed.
 
 ## 3ENG Gateway
 
-The small program students run on their PC is a build of the
-[Wokwi IoT Gateway](https://github.com/wokwi/wokwigw) (MIT License, © Uri Shaked)
-with 3ENG.s changes (accepts www.3engs.com, Windows hotspot for `WiFi.softAP()`).
-Its source is in the `3eng-gateway` branch of this repository.
+The small program students run on their PC is a separate program based on the
+[Wokwi IoT Gateway](https://github.com/wokwi/wokwigw) (MIT License, © Uri Shaked);
+its license notice ships with the download. It is not part of Velxio and is not
+covered by the AGPL.
 
 ## Third-party components
 
