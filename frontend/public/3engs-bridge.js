@@ -5,7 +5,12 @@
  * reports sign-in / quota answers back to the parent page. */
 (function () {
   var ALLOWED = ["https://www.3engs.com", "https://3engs.com", "http://localhost:8080", "http://127.0.0.1:8080"];
-  var token = null, parentOrigin = null;
+  var token = null, parentOrigin = null, waiters = [];
+  // API calls made before the parent sends the token wait for it (max 8 s)
+  function whenToken() {
+    if (token) return Promise.resolve();
+    return new Promise(function (res) { waiters.push(res); setTimeout(res, 8000); });
+  }
   if (window.top === window) { // opened directly — send people to the site page
     if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) location.replace("https://www.3engs.com/cad/esp32/");
     return;
@@ -14,7 +19,7 @@
   window.addEventListener("message", function (ev) {
     if (ALLOWED.indexOf(ev.origin) < 0 || !ev.data || typeof ev.data !== "object") return;
     parentOrigin = ev.origin;
-    if (ev.data.type === "3engs:token") token = ev.data.token || null;
+    if (ev.data.type === "3engs:token") { token = ev.data.token || null; if (token) { var w = waiters; waiters = []; w.forEach(function (f) { f(); }); } }
   });
   // ask every allowed origin; only the real parent will answer
   ALLOWED.forEach(function (o) { try { parent.postMessage({ type: "3engs:ready" }, o); } catch (e) {} });
@@ -29,7 +34,8 @@
   }
   var _fetch = window.fetch;
   window.fetch = function (input, init) {
-    var url = typeof input === "string" ? input : (input && input.url) || "";
+    var url = typeof input === "string" ? input : (input && input.url) || "", self = this;
+    if (isApi(url) && !token) return whenToken().then(function () { return token ? window.fetch.call(self, input, init) : _fetch.call(self, input, init); });
     if (token && isApi(url)) {
       init = init || {};
       var h = new Headers(init.headers || (typeof input !== "string" && input.headers) || {});
@@ -46,7 +52,8 @@
   var _open = XMLHttpRequest.prototype.open, _send = XMLHttpRequest.prototype.send;
   XMLHttpRequest.prototype.open = function (m, url) { this.__api = isApi(url); return _open.apply(this, arguments); };
   XMLHttpRequest.prototype.send = function () {
-    var x = this;
+    var x = this, args = arguments;
+    if (x.__api && !token && !x.__waited) { x.__waited = true; whenToken().then(function () { x.send.apply(x, args); }); return; }
     if (x.__api) {
       if (token) { try { x.setRequestHeader("Authorization", "Bearer " + token); } catch (e) {} }
       x.addEventListener("load", function () {
