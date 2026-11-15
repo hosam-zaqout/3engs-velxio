@@ -28,6 +28,37 @@ GW_URL = "ws://127.0.0.1:9011"
 
 _count = {"up": 0, "down": 0}
 
+# The QEMU esp32_wifi model fills the Ethernet MACs loosely (src varies per
+# frame, dst = the AP BSSID even for broadcasts). slirp does not care; the
+# gvisor switch inside wokwigw does. Normalise every outgoing frame to one
+# station MAC — the one wokwigw leases 10.13.37.2 to.
+STA_MAC = bytes.fromhex("240ac4000110")
+GW_MAC = bytes.fromhex("42133755aa01")
+BCAST = bytes.fromhex("ffffffffffff")
+
+
+def _fix_up(frame: bytes) -> bytes:
+    if len(frame) < 14:
+        return frame
+    f = bytearray(frame)
+    f[6:12] = STA_MAC
+    et = f[12:14]
+    if et == bytes.fromhex("0806") and len(f) >= 42:          # ARP
+        f[22:28] = STA_MAC                            # sender hardware address
+        oper = f[20:22]
+        f[0:6] = BCAST if oper == bytes.fromhex("0001") else GW_MAC
+    elif et == bytes.fromhex("0800") and len(f) >= 34:        # IPv4
+        dip = bytes(f[30:34])
+        f[0:6] = BCAST if dip == bytes.fromhex("ffffffff") else GW_MAC
+        ihl = (f[14] & 0x0F) * 4
+        u = 14 + ihl
+        if f[23] == 17 and len(f) >= u + 8 + 34:
+            sp, dp = struct.unpack(">HH", f[u:u + 4])
+            if sp == 68 and dp == 67:                 # DHCP: client hardware address
+                f[u + 8 + 28:u + 8 + 34] = STA_MAC
+                f[u + 6:u + 8] = bytes(2)          # UDP checksum optional on IPv4
+    return bytes(f)
+
 
 def _describe(frame: bytes) -> str:
     """dst/src MAC, EtherType and, for IPv4, protocol + ports (DHCP shows as udp 68->67)."""
@@ -57,7 +88,7 @@ async def _pipe_qemu_to_ws(reader: asyncio.StreamReader, ws) -> None:
     while True:
         hdr = await reader.readexactly(4)
         (n,) = struct.unpack(">I", hdr)
-        frame = await reader.readexactly(n)
+        frame = _fix_up(await reader.readexactly(n))
         _log_frame("up", frame)
         await ws.send(frame)
 

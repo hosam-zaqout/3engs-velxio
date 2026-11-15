@@ -12,8 +12,10 @@ const PORT = Number(process.env.PORT || 8090);
 let token = "", tokenAt = 0;
 function tok() {
   if (Date.now() - tokenAt > 45 * 60 * 1000) {
-    token = execSync(`"${GCLOUD}" auth print-identity-token`, { encoding: "utf8" }).trim();
-    tokenAt = Date.now();
+    try { // a short internet drop must not kill the proxy
+      token = execSync(`"${GCLOUD}" auth print-identity-token`, { encoding: "utf8" }).trim();
+      tokenAt = Date.now();
+    } catch (e) { console.warn("token refresh failed, keeping the old one:", String(e.message).slice(0, 120)); }
   }
   return token;
 }
