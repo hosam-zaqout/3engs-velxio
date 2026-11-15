@@ -37,6 +37,32 @@ GW_MAC = bytes.fromhex("42133755aa01")
 BCAST = bytes.fromhex("ffffffffffff")
 
 
+_board_mac: dict = {}
+
+
+def _fix_down(frame: bytes) -> bytes:
+    """Mirror of _fix_up: put the board's own MAC back wherever STA_MAC appears."""
+    mac = _board_mac.get("mac")
+    if not mac or len(frame) < 14:
+        return frame
+    f = bytearray(frame)
+    if bytes(f[0:6]) == STA_MAC:
+        f[0:6] = mac
+    et = bytes(f[12:14])
+    if et == bytes.fromhex("0806") and len(f) >= 42:          # ARP target hardware address
+        if bytes(f[32:38]) == STA_MAC:
+            f[32:38] = mac
+    elif et == bytes.fromhex("0800") and len(f) >= 34:
+        ihl = (f[14] & 0x0F) * 4
+        u = 14 + ihl
+        if f[23] == 17 and len(f) >= u + 8 + 34:
+            sp, dp = struct.unpack(">HH", f[u:u + 4])
+            if sp == 67 and dp == 68 and bytes(f[u + 8 + 28:u + 8 + 34]) == STA_MAC:
+                f[u + 8 + 28:u + 8 + 34] = mac
+                f[u + 6:u + 8] = bytes(2)                   # UDP checksum optional on IPv4
+    return bytes(f)
+
+
 def _fix_up(frame: bytes) -> bytes:
     if len(frame) < 14:
         return frame
@@ -55,6 +81,10 @@ def _fix_up(frame: bytes) -> bytes:
         if f[23] == 17 and len(f) >= u + 8 + 34:
             sp, dp = struct.unpack(">HH", f[u:u + 4])
             if sp == 68 and dp == 67:                 # DHCP: client hardware address
+                orig = bytes(f[u + 8 + 28:u + 8 + 34])
+                if orig != STA_MAC and _board_mac.get("mac") != orig:
+                    _board_mac["mac"] = orig
+                    logger.warning("[netlab] board MAC (chaddr) = %s", orig.hex(":"))
                 f[u + 8 + 28:u + 8 + 34] = STA_MAC
                 f[u + 6:u + 8] = bytes(2)          # UDP checksum optional on IPv4
     return bytes(f)
@@ -96,8 +126,9 @@ async def _pipe_qemu_to_ws(reader: asyncio.StreamReader, ws) -> None:
 async def _pipe_ws_to_qemu(ws, writer: asyncio.StreamWriter) -> None:
     async for msg in ws:
         if isinstance(msg, (bytes, bytearray)):
-            _log_frame("down", bytes(msg))
-            writer.write(struct.pack(">I", len(msg)) + bytes(msg))
+            msg = _fix_down(bytes(msg))
+            _log_frame("down", msg)
+            writer.write(struct.pack(">I", len(msg)) + msg)
             await writer.drain()
         else:
             logger.info("[netlab] gateway says: %s", str(msg)[:200])
