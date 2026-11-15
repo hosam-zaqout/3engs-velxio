@@ -91,6 +91,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# 3ENG.s: Firebase sign-in + weekly compile quota (see app/threeengs_gate.py)
+from app.threeengs_gate import ThreeEngsGate  # noqa: E402
+app.add_middleware(ThreeEngsGate)
+
 # Include routers
 app.include_router(compile.router, prefix="/api/compile", tags=["compilation"])
 app.include_router(compile_chip.router, prefix="/api/compile-chip", tags=["custom-chips"])

@@ -1,0 +1,9 @@
+.git
+**/node_modules
+test/
+docs/
+vscode-extension/
+third-party/
+prebuilt/
+backend/tests/
+frontend/src/__tests__/

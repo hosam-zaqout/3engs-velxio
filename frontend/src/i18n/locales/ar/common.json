@@ -1,0 +1,151 @@
+{
+  "header": {
+    "skipToContent": "تخطَّ إلى المحتوى",
+    "openMenu": "افتح القائمة",
+    "closeMenu": "أغلق القائمة",
+    "nav": {
+      "home": "الرئيسية",
+      "documentation": "التوثيق",
+      "examples": "الأمثلة",
+      "editor": "المحرّر",
+      "about": "حول",
+      "pricing": "الأسعار",
+      "blog": "المدونة",
+      "github": "GitHub",
+      "discord": "Discord",
+      "classroom": "للمدارس"
+    },
+    "auth": {
+      "signIn": "تسجيل الدخول",
+      "signUp": "إنشاء حساب",
+      "myProjects": "مشاريعي",
+      "signOut": "تسجيل الخروج"
+    },
+    "language": "اللغة",
+    "search": "بحث",
+    "shareProject": "مشاركة المشروع"
+  },
+  "footer": {
+    "about": "Velxio محاكٍ مجاني مفتوح المصدر للدوائر والمتحكمات الدقيقة، يعمل بالكامل داخل المتصفح. يدعم Arduino و ESP32 و RP2040 و ATtiny85، مع محاكاة تناظرية مشتركة بدقة SPICE. صُمّم للصانعين والطلاب ومهندسي الأنظمة المدمجة الذين يتعلمون بالتطبيق. AGPLv3."
+  },
+  "examples": {
+    "heading": "مشاريع مختارة",
+    "subtitle": "استكشف المشاريع النموذجية وشغّلها — مرتبة حسب اللوحة",
+    "searchPlaceholder": "ابحث في الأمثلة — جرّب 'esp32 oled' أو 'blink' أو 'dht'…",
+    "searchLabel": "البحث في الأمثلة",
+    "clearSearch": "مسح البحث",
+    "clear": "مسح",
+    "matchCount_zero": "لا توجد نتائج",
+    "matchCount_one": "{{count}} نتيجة",
+    "matchCount_two": "نتيجتان",
+    "matchCount_few": "{{count}} نتائج",
+    "matchCount_many": "{{count}} نتيجة",
+    "matchCount_other": "{{count}} نتيجة",
+    "filters": {
+      "categoryLabel": "الفئة:",
+      "difficultyLabel": "المستوى:",
+      "category": {
+        "all": "الكل",
+        "basics": "الأساسيات",
+        "sensors": "الحساسات",
+        "displays": "الشاشات",
+        "communication": "الاتصالات",
+        "games": "الألعاب",
+        "robotics": "الروبوتات",
+        "circuits": "الدوائر"
+      },
+      "difficulty": {
+        "all": "الكل",
+        "beginner": "مبتدئ",
+        "intermediate": "متوسط",
+        "advanced": "متقدم"
+      }
+    },
+    "copyLink": "نسخ رابط المشاركة",
+    "empty": "لا توجد أمثلة تطابق عوامل التصفية المحددة",
+    "emptyForQuery": "لا توجد أمثلة لـ \"{{query}}\" مع عوامل التصفية المحددة",
+    "resetFilters": "إعادة ضبط التصفية",
+    "installing": "جارٍ تثبيت المكتبات ({{done}}/{{total}})",
+    "loadingExample": "جارٍ تحميل المثال...",
+    "notFound": "المثال \"{{id}}\" غير موجود.",
+    "browseAll": "تصفّح جميع الأمثلة"
+  },
+  "auth": {
+    "login": {
+      "title": "تسجيل الدخول",
+      "subtitle": "للمتابعة إلى Velxio",
+      "email": "البريد الإلكتروني",
+      "password": "كلمة المرور",
+      "signIn": "دخول",
+      "signingIn": "جارٍ تسجيل الدخول…",
+      "or": "أو",
+      "continueGoogle": "المتابعة باستخدام Google",
+      "noAccount": "ليس لديك حساب؟",
+      "failed": "فشل تسجيل الدخول."
+    },
+    "register": {
+      "title": "إنشاء حساب",
+      "subtitle": "ابدأ البناء مجانًا",
+      "username": "اسم المستخدم",
+      "usernamePlaceholder": "مثال: alice",
+      "passwordPlaceholder": "8 أحرف على الأقل",
+      "create": "إنشاء الحساب",
+      "creating": "جارٍ إنشاء الحساب…",
+      "haveAccount": "لديك حساب بالفعل؟",
+      "errors": {
+        "reserved": "اسم المستخدم هذا محجوز.",
+        "usernameRules": "يجب أن يتكون اسم المستخدم من 3 إلى 30 حرفًا (a-z، 0-9، _، -)",
+        "passwordTooShort": "يجب ألا تقل كلمة المرور عن 8 أحرف.",
+        "failed": "فشل إنشاء الحساب."
+      }
+    }
+  },
+  "quotaModal": {
+    "titleFree": "بلغتَ الحد المجاني لهذا اليوم",
+    "titlePaid": "بلغتَ حدك اليومي",
+    "bodyFree": "تحصل الحسابات المجانية على {{cap}} رسالة ذكاء اصطناعي يوميًا. أما خطة Pro ($15 شهريًا) فتمنحك {{proCap}} يوميًا — أي {{multiplier}}× الحد. أو انتظر حتى تتجدد حصتك.",
+    "bodyPaid": "تسمح خطتك {{plan}} بـ {{cap}} رسالة يوميًا. رقِّ اشتراكك إلى مستوى أعلى أو انتظر التجديد.",
+    "today": "اليوم",
+    "thisMonth": "هذا الشهر",
+    "resets": "يتجدد في",
+    "ctaUpgrade": "الترقية إلى Pro — $15 شهريًا",
+    "ctaSeePlans": "عرض الخطط",
+    "ctaWait": "الانتظار حتى التجديد"
+  },
+  "editor": {
+    "share": {
+      "updateFailed": "تعذّر تحديث إعدادات الظهور — يُرجى المحاولة مرة أخرى.",
+      "visibility": {
+        "publicLabel": "عام",
+        "publicHint": "يمكن لأي شخص العثور على هذا المشروع في velxio.dev.",
+        "unlistedLabel": "غير مُدرج",
+        "unlistedHint": "مخفي من البحث والمعرض — لا يمكن الوصول إليه إلا عبر رابط المشاركة.",
+        "privateLabel": "خاص",
+        "privateHint": "أنت وحدك من يمكنه رؤية هذا المشروع."
+      }
+    }
+  },
+  "news": {
+    "kicker": "ما الجديد",
+    "readMore": "اقرأ المزيد",
+    "gotIt": "فهمت",
+    "close": "إغلاق"
+  },
+  "starBanner": {
+    "ariaLabel": "امنح Velxio نجمة على GitHub",
+    "title": "هل أعجبك Velxio؟",
+    "body": "نجمة ⭐ على GitHub تساعد مزيدًا من المطورين على اكتشاف المشروع — ولا تستغرق سوى ثانيتين!",
+    "title2": "هل تسدي لنا معروفًا سريعًا؟",
+    "body2": "Velxio مجاني ومفتوح المصدر. منح نجمة على GitHub هو أبسط طريقة لدعمه ومساعدة المزيد من الناس على العثور عليه.",
+    "cta": "امنح نجمة على GitHub",
+    "dismiss": "تجاهل"
+  },
+  "profile": {
+    "newProject": "مشروع جديد",
+    "loading": "جارٍ التحميل…",
+    "empty": "لا توجد مشاريع عامة بعد.",
+    "private": "خاص",
+    "copyLink": "نسخ رابط المشاركة",
+    "notFound": "المستخدم غير موجود."
+  }
+}
