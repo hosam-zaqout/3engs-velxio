@@ -1,0 +1,2 @@
+& 'E:\3engs\gcsdk\bin\gcloud.cmd' logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="velxio-test" AND (textPayload:"netlab" OR textPayload:"nic" OR textPayload:"netdev" OR textPayload:"socket" OR textPayload:"qemu" OR textPayload:"worker" OR severity>=WARNING)' --project engs-website --freshness 20m --limit 40 --format "value(textPayload)" | Out-File -Encoding utf8 E:\3engs\velxio-src\tools-3engs\testlogs.txt
+Write-Host "== LOGS SAVED =="

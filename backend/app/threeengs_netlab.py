@@ -26,17 +26,46 @@ GW_BIN = os.environ.get("THREEENGS_WOKWIGW", "/opt/wokwigw/wokwigw")
 GW_URL = "ws://127.0.0.1:9011"
 
 
+_count = {"up": 0, "down": 0}
+
+
+def _describe(frame: bytes) -> str:
+    """dst/src MAC, EtherType and, for IPv4, protocol + ports (DHCP shows as udp 68->67)."""
+    if len(frame) < 14:
+        return f"short frame len={len(frame)} {frame[:16].hex()}"
+    dst, src, et = frame[0:6].hex(":"), frame[6:12].hex(":"), frame[12:14].hex()
+    info = f"{src} -> {dst} type=0x{et} len={len(frame)}"
+    if et == "0800" and len(frame) >= 34:
+        proto = frame[23]
+        sip = ".".join(str(b) for b in frame[26:30]); dip = ".".join(str(b) for b in frame[30:34])
+        info += f" ip {sip}->{dip} proto={proto}"
+        ihl = (frame[14] & 0x0F) * 4
+        if proto in (6, 17) and len(frame) >= 14 + ihl + 4:
+            sp, dp = struct.unpack(">HH", frame[14 + ihl:14 + ihl + 4])
+            info += f" ports {sp}->{dp}"
+    return info
+
+
+def _log_frame(direction: str, frame: bytes) -> None:
+    _count[direction] += 1
+    n = _count[direction]
+    if n <= 25 or n % 200 == 0:
+        logger.warning("[netlab] %s #%d %s", direction, n, _describe(frame))
+
+
 async def _pipe_qemu_to_ws(reader: asyncio.StreamReader, ws) -> None:
     while True:
         hdr = await reader.readexactly(4)
         (n,) = struct.unpack(">I", hdr)
         frame = await reader.readexactly(n)
+        _log_frame("up", frame)
         await ws.send(frame)
 
 
 async def _pipe_ws_to_qemu(ws, writer: asyncio.StreamWriter) -> None:
     async for msg in ws:
         if isinstance(msg, (bytes, bytearray)):
+            _log_frame("down", bytes(msg))
             writer.write(struct.pack(">I", len(msg)) + bytes(msg))
             await writer.drain()
         else:
