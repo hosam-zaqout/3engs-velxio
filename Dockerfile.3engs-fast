@@ -4,3 +4,6 @@ ARG PREV_IMAGE=us-central1-docker.pkg.dev/engs-website/sim/velxio:latest
 FROM ${PREV_IMAGE}
 COPY backend/app/ /app/app/
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+# the bridge is a static file — no frontend rebuild needed for it
+COPY frontend/public/3engs-bridge.js /usr/share/nginx/html/3engs-bridge.js
+RUN find /usr/share/nginx/html -name '*.html' -exec sed -i "s/3engs-bridge.js?v=[0-9a-z]*/3engs-bridge.js?v=$(date +%s)/" {} +

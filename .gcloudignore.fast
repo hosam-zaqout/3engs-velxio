@@ -7,3 +7,6 @@
 !Dockerfile.3engs-fast
 backend/tests/
 **/__pycache__/
+!frontend/
+!frontend/public/
+!frontend/public/3engs-bridge.js

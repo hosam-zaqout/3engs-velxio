@@ -22,8 +22,16 @@
     if (ev.data.type === "3engs:compile") { clickCompile(0); return; }
     if (ev.data.type === "3engs:token") { token = ev.data.token || null; if (token) { var w = waiters; waiters = []; w.forEach(function (f) { f(); }); } }
   });
+  // The tab session id Velxio uses for its simulation sockets ("<sid>::<board>").
+  // Created here if missing, with the same key the app reads (Esp32Bridge.getTabSessionId),
+  // so the page can open the local-network bridge for this tab (3ENG Gateway).
+  var sid = null;
+  try {
+    sid = sessionStorage.getItem("velxio-tab-id");
+    if (!sid) { sid = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)); sessionStorage.setItem("velxio-tab-id", sid); }
+  } catch (e) {}
   // ask every allowed origin; only the real parent will answer
-  ALLOWED.forEach(function (o) { try { parent.postMessage({ type: "3engs:ready" }, o); } catch (e) {} });
+  ALLOWED.forEach(function (o) { try { parent.postMessage({ type: "3engs:ready", sid: sid }, o); } catch (e) {} });
 
   // Admin warm-up (site page ?warm=1): press the editor's Compile button once it is ready
   function clickCompile(n) {
