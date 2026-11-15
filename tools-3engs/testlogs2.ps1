@@ -1,0 +1,2 @@
+& 'E:\3engs\gcsdk\bin\gcloud.cmd' logging read 'resource.type=cloud_run_revision AND resource.labels.service_name=velxio-test AND (textPayload:instance OR textPayload:Velxio OR textPayload:Traceback OR textPayload:Killed OR textPayload:memory OR textPayload:compile OR severity>=ERROR)' --project engs-website --freshness 15m --limit 40 --format "value(timestamp,severity,textPayload)" | Out-File -Encoding utf8 E:\3engs\velxio-src\tools-3engs\testlogs.txt
+Write-Host "== LOGS SAVED =="
