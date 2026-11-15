@@ -49,6 +49,8 @@ async def lifespan(_app: FastAPI):
     # private overlay's register_pro() can add more. Running zero hooks is
     # the expected behavior of a stateless OSS image.
     await run_lifespan_startup()
+    from app import threeengs_netlab  # 3ENG.s experiment (off unless THREEENGS_NETLAB=1)
+    await threeengs_netlab.start()
     yield
 
 

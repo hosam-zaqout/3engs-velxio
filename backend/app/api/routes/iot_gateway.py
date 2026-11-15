@@ -418,6 +418,8 @@ def board_request_headers(request: Request) -> dict[str, str]:
 async def _proxy_esp32(inst, path: str, request: Request) -> Response:
     """Reverse-proxy to an ESP32 web server via QEMU slirp hostfwd."""
     target_url = f'http://127.0.0.1:{inst.wifi_hostfwd_port}/{path}'
+    if request.url.query:  # 3ENG.s: keep ?a=b (forms, /led?state=1)
+        target_url += '?' + request.url.query
     body = await request.body()
     headers = board_request_headers(request)
 

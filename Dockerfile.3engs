@@ -19,6 +19,9 @@ RUN npm install -g npm@11 --no-audit --no-fund \
 
 FROM ${BASE_IMAGE}
 RUN pip install --no-cache-dir "firebase-admin>=6.5.0"
+# Wokwi IoT gateway (MIT, github.com/wokwi/wokwigw) — used only by the
+# THREEENGS_NETLAB experiment on the private test service.
+RUN python3 -c "import urllib.request,zipfile,io;d=urllib.request.urlopen('https://github.com/wokwi/wokwigw/releases/download/v2.0.1/wokwigw_v2.0.1_Linux_64bit.zip').read();zipfile.ZipFile(io.BytesIO(d)).extractall('/opt/wokwigw')"  && find /opt/wokwigw -type f -name 'wokwigw*' -exec chmod +x {} \; && ls -la /opt/wokwigw
 COPY backend/app/ /app/app/
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 RUN rm -rf /usr/share/nginx/html

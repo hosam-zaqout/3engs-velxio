@@ -472,6 +472,10 @@ def wifi_nic_arg(machine: str, wifi_enabled: bool,
         # The S3 machine models no radio (hw/xtensa/esp32s3.c never looks for
         # the NIC), so handing it one would leave an unconsumed netdev.
         return None
+    # 3ENG.s net-lab experiment: raw-frame socket instead of slirp.
+    _sock = os.environ.get('THREEENGS_NET_SOCKET', '').strip()
+    if _sock:
+        return f'socket,model={model},connect={_sock}'
     arg = f'user,model={model},net=192.168.4.0/24'
     if wifi_enabled and hostfwd_port:
         arg += f',hostfwd=tcp:127.0.0.1:{hostfwd_port}-192.168.4.15:80'

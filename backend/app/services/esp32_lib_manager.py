@@ -757,7 +757,15 @@ class EspLibManager:
                             # Parse WiFi/BLE status from UART0 output
                             if uart_id == 0 and inst.wifi_enabled:
                                 from app.services.wifi_status_parser import parse_serial_text
-                                wifi_evts, ble_evts = parse_serial_text(text)
+                                # 3ENG.s: the UART buffer flushes on '.', so an IP
+                                # arrives in pieces; parse whole lines only.
+                                _acc = getattr(inst, '_3e_line', '') + text
+                                _cut = max(_acc.rfind('\n'), _acc.rfind('\r'))
+                                if _cut < 0:
+                                    inst._3e_line = _acc[-512:]
+                                    continue
+                                inst._3e_line = _acc[_cut + 1:][-512:]
+                                wifi_evts, ble_evts = parse_serial_text(_acc[:_cut + 1])
                                 for we in wifi_evts:
                                     self._dispatch(inst, 'wifi_status', dict(we))
                                 for be in ble_evts:
