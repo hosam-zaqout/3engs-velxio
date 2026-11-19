@@ -163,12 +163,14 @@ void loop() {
 `;
 
 const SOFTAP_CODE = `// 3ENG.s — وضع نقطة الوصول (Access Point)
-// اللوحة تُنشئ شبكتها الخاصة "3ENG-ESP32" وتشغّل صفحة على العنوان 192.168.4.1.
+// اللوحة تُنشئ شبكتها الخاصة "3ENG.S" (كلمة المرور 3engineers) وتشغّل صفحة ويب.
 //
-// ملاحظة مهمة: في المحاكي لا يوجد راديو حقيقي، فلا يستطيع أي جهاز الاتصال
-// بهذه الشبكة؛ لذلك يعمل الكود ويطبع البيانات فقط. على اللوحة الحقيقية:
-// اتصل من هاتفك بالشبكة "3ENG-ESP32" (كلمة المرور 12345678)
-// ثم افتح المتصفح على http://192.168.4.1
+// 📶 جرّبها من هاتفك:
+//   1) اضغط «🔌 شبكتي المحلية» أعلى الصفحة وشغّل برنامج 3ENG Gateway على اللابتوب.
+//   2) شغّل المحاكاة: يفتح اللابتوب شبكة Wi-Fi حقيقية باسم 3ENG.S.
+//   3) اتصل بها من هاتفك وافتح http://192.168.137.1:9080
+// بدون البرنامج: افتح الصفحة من أيقونة الواي فاي في المحاكي.
+// على لوحة ESP32 حقيقية: اتصل بالشبكة 3ENG.S وافتح http://192.168.4.1
 #include <WiFi.h>
 #include <WebServer.h>
 
@@ -178,9 +180,9 @@ void setup() {
   Serial.begin(115200);
   delay(500);
   WiFi.mode(WIFI_AP);
-  bool ok = WiFi.softAP("3ENG-ESP32", "12345678");
+  bool ok = WiFi.softAP("3ENG.S", "3engineers");
   Serial.println(ok ? "Access Point started" : "Access Point failed");
-  Serial.print("SSID: 3ENG-ESP32   AP IP: ");
+  Serial.print("SSID: 3ENG.S   AP IP: ");
   Serial.println(WiFi.softAPIP());
 
   server.on("/", []() {
@@ -266,9 +268,9 @@ export const threeEngsExamples: ExampleProject[] = [
   },
   {
     id: '3engs-softap',
-    title: 'ESP32 Access Point (softAP) — teaching example',
+    title: 'ESP32 Access Point (softAP) — basic example (3ENG.S)',
     description:
-      'Starts an access point and prints its SSID and IP. Phones cannot join it in the simulator (no real radio); the code is ready for real hardware.',
+      'The board creates the Wi-Fi network "3ENG.S". With 3ENG Gateway (🔌 My local network) your laptop opens a real hotspot with the same name, so your phone can join it.',
     category: 'communication',
     difficulty: 'beginner',
     boardType: 'esp32',
