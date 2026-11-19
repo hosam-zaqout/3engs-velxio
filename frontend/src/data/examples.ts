@@ -22,6 +22,7 @@ import { microsdExamples } from './examples-storage-microsd';
 import { infraredExamples } from './examples-infrared';
 import { esp32MqttExamples } from './examples-esp32-mqtt';
 import { threeEngsExamples } from './examples-3engs';
+import { threeEngsApExamples } from './examples-3engs-ap';
 import { esp32s3TftExamples } from './examples-esp32s3-tft';
 import { jsemuChipExamples } from './examples-jsemu-chips';
 import eeprom24c01C from '../components/customChips/examples/eeprom-24c01.c?raw';
@@ -12932,6 +12933,7 @@ export const exampleProjects: ExampleProject[] = [
   ...infraredExamples,
   ...esp32MqttExamples,
   ...threeEngsExamples,
+  ...threeEngsApExamples,
   ...esp32s3TftExamples,
   ...jsemuChipExamples,
 ];
