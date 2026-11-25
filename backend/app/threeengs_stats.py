@@ -33,8 +33,8 @@ def _write(kind: str, who: dict | None, extra: dict) -> None:
         from app.threeengs_gate import _firestore
 
         db = _firestore()
-        now = _dt.datetime.utcnow()
-        day = now.strftime("%Y-%m-%d")
+        # نفس يوم عدّاد الموقع (توقيت فلسطين تقريباً، UTC+2)
+        day = (_dt.datetime.utcnow() + _dt.timedelta(hours=2)).strftime("%Y-%m-%d")
         who = who or {}
         doc = {"kind": kind, "at": gfs.SERVER_TIMESTAMP, "day": day,
                "uid": who.get("uid") or "", "email": who.get("email") or "",
