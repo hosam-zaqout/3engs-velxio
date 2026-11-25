@@ -111,6 +111,8 @@ def _count(uid: str, pro: bool) -> int:
 
 def quota_refusal(info: dict):
     """402 body for a NEW build once the weekly quota is used up (called by the route)."""
+    from app import threeengs_stats
+    threeengs_stats.log("quota", info.get("who"))
     return _deny(402, "quota", f"وصلت إلى حد {info['limit']} ترجمة هذا الأسبوع",
                  f"You reached the limit of {info['limit']} compiles this week",
                  used=info["used"], limit=info["limit"], pro=info["pro"])
@@ -159,6 +161,8 @@ class ThreeEngsGate(BaseHTTPMiddleware):
 
         hdr = request.headers.get("authorization", "")
         if not hdr.lower().startswith("bearer "):
+            from app import threeengs_stats
+            threeengs_stats.log("login")
             return _deny(401, "login", "سجّل الدخول إلى 3ENG.s أولاً", "Please sign in to 3ENG.s first")
         try:
             claims = _verify(hdr[7:].strip())
@@ -174,7 +178,8 @@ class ThreeEngsGate(BaseHTTPMiddleware):
                 print("[3engs-gate] quota error:", repr(e))
                 return _deny(503, "quota_error", "تعذّر التحقق من الرصيد، حاول بعد قليل", "Could not check your quota, try again shortly")
             info = {"used": used, "limit": limit, "pro": pro, "admin": admin,
-                    "over": (not admin) and used >= limit, "free": False}
+                    "over": (not admin) and used >= limit, "free": False,
+                    "who": {"uid": uid, "email": claims.get("email") or "", "name": claims.get("name") or "", "admin": admin}}
             request.scope["threeengs"] = info
             resp = await call_next(request)
             if resp.status_code == 200 and not info["free"] and not admin:

@@ -157,6 +157,8 @@ def notify_softap(client_id: str, ssid: str, password: str, loop=None) -> None:
     if b is None:
         return
     b.softap = {"type": "softap", "ssid": ssid, "password": password}
+    from app import threeengs_stats
+    threeengs_stats.log("hotspot", getattr(b, "who", None))
     if loop is not None:   # called from the worker's stdout reader thread
         asyncio.run_coroutine_threadsafe(b._send_json(b.softap), loop)
     else:
@@ -174,9 +176,11 @@ async def localnet_ws(ws: WebSocket, session: str) -> None:
     from app import threeengs_gate as gate
 
     token = ws.query_params.get("t", "")
+    who = None
     if gate.ENABLED:
         try:
-            await asyncio.to_thread(gate._verify, token)
+            claims = await asyncio.to_thread(gate._verify, token)
+            who = {"uid": claims.get("uid") or claims.get("sub"), "email": claims.get("email") or "", "name": claims.get("name") or ""}
         except Exception:  # noqa: BLE001
             await ws.close(code=4401)
             return
@@ -188,7 +192,10 @@ async def localnet_ws(ws: WebSocket, session: str) -> None:
     if old:
         await old.close()
     bridge = Bridge(session, ws)
+    bridge.who = who
     await bridge.open()
+    from app import threeengs_stats
+    threeengs_stats.log("localnet", who)
     _bridges[session] = bridge
     logger.warning("[localnet] %s bridge open on port %d", session[:8], bridge.port)
     await ws.send_json({"type": "ready"})

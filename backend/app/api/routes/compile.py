@@ -1165,6 +1165,8 @@ async def _compile_job(
         if job_key:
             await _artifact_store(job_key, response.model_dump())
         error_kind = response.error_kind
+        from app.threeengs_stats import note_done
+        note_done(job_id, bool(response.success), int((time.monotonic() - started) * 1000), error_kind)
         await _record_async_metric(
             user_id=user_id,
             project_id=request.project_id,
@@ -1222,6 +1224,8 @@ async def _compile_job(
             "gallery": gallery,
             "stdout_buffer": COMPILE_JOBS.get(job_id, {}).get("stdout_buffer", ""),
         }
+        from app.threeengs_stats import note_done
+        note_done(job_id, False, int((time.monotonic() - started) * 1000), "exception")
         await _record_async_metric(
             user_id=user_id,
             project_id=request.project_id,
@@ -1471,6 +1475,8 @@ async def compile_start(
                 )
             logger.info(f"[compile] dedup hit — reusing job {existing_id}")
             _threeengs_free(http_request)
+            from app.threeengs_stats import note_start
+            note_start(http_request, request, "dedup")
             return CompileStartResponse(job_id=existing_id)
 
     # Same sources, same flags, already built: hand the stored artifact back as
@@ -1497,6 +1503,8 @@ async def compile_start(
         }
         logger.info("[compile] artifact cache hit — skipping the build")
         _threeengs_free(http_request)
+        from app.threeengs_stats import note_start
+        note_start(http_request, request, "cache")
         await _record_async_metric(
             user_id=user_id,
             project_id=request.project_id,
@@ -1538,6 +1546,8 @@ async def compile_start(
         "gallery": gallery,
     }
     JOB_BY_KEY[key] = job_id
+    from app.threeengs_stats import note_start
+    note_start(http_request, request, "new", job_id)
 
     asyncio.create_task(
         _compile_job(
