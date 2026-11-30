@@ -366,7 +366,7 @@ async def gateway_proxy(client_id: str, path: str, request: Request) -> Response
             '<p>If your sketch calls <code>WiFi.softAP()</code>, that is why: '
             'the simulator can reach a board that <b>joined</b> a network, not '
             'one that created one. Join a simulated network instead — '
-            '<code>WiFi.begin("Velxio-GUEST")</code>, open, no password — and '
+            '<code>WiFi.begin("3ENG.s-GUEST")</code>, open, no password — and '
             'start your server on port 80.</p>'
             '<p>If the sketch does join a network, wait for it to print its IP '
             'before opening the gateway.</p>'
@@ -376,7 +376,7 @@ async def gateway_proxy(client_id: str, path: str, request: Request) -> Response
             'to reach. If your sketch calls WiFi.softAP(), that is why: '
             'the simulator can reach a board that JOINED a network, not a '
             'board that created one. Join a simulated network instead '
-            '(WiFi.begin("Velxio-GUEST") — open, no password) and start '
+            '(WiFi.begin("3ENG.s-GUEST") — open, no password) and start '
             'your server on port 80. If the sketch does join a network, '
             'wait for it to print its IP before opening the gateway.'
         ),

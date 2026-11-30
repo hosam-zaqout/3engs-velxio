@@ -1500,7 +1500,7 @@ _NETMASK = '255.255.255.0'
 # SSID the QEMU WiFi AP broadcasts.
 # Must match one of the access_point_info entries in esp32_wifi_ap.c
 # (the lcgamboa QEMU fork). "Espressif" is on channel 5 in that array.
-_QEMU_WIFI_SSID = 'Espressif'
+_QEMU_WIFI_SSID = '3ENG-Home'
 _QEMU_WIFI_CHANNEL = 5
 
 # The virtual networks every engine beacons (the QEMU fork's access_point_info
@@ -1510,13 +1510,19 @@ _QEMU_WIFI_CHANNEL = 5
 # _QEMU_WIFI_SSID so the sketch connects without an edit. Wokwi-GUEST is the
 # guest SSID of sketches written against Wokwi; the QEMU fork does not beacon
 # it, so it maps to the simulator's own guest network on both engines.
+# 3ENG.s: the QEMU access-point table is renamed at image build time
+# (docker/3engs-wifi-names.py), same-length names. The old names stay valid
+# as aliases so existing sketches keep working.
 _VIRTUAL_WIFI_NETWORKS: dict[str, int] = {
-    'Velxio-GUEST': 6,
-    'PICSimLabWifi': 1,
-    'Espressif': 5,
-    'MasseyWifi': 10,
+    '3ENG.s-GUEST': 6,
+    '3ENG.s-Lab-01': 1,
+    '3ENG-Home': 5,
+    '3ENG-Class': 10,
 }
-_WIFI_SSID_ALIASES: dict[str, str] = {'Wokwi-GUEST': 'Velxio-GUEST'}
+_WIFI_SSID_ALIASES: dict[str, str] = {
+    'Wokwi-GUEST': '3ENG.s-GUEST', 'Velxio-GUEST': '3ENG.s-GUEST',
+    'PICSimLabWifi': '3ENG.s-Lab-01', 'Espressif': '3ENG-Home', 'MasseyWifi': '3ENG-Class',
+}
 
 
 def _virtual_ssid(ssid: str) -> tuple[str, int]:
@@ -6520,8 +6526,8 @@ class ESPIDFCompiler:
             entry_file = files[0]
 
         # ── QEMU WiFi compatibility ──────────────────────────────────────
-        # QEMU's WiFi AP broadcasts "Velxio-GUEST" on channel 6.
-        # We normalize ANY user SSID → "Velxio-GUEST", enforce channel 6,
+        # QEMU's WiFi AP broadcasts "3ENG.s-GUEST" on channel 6.
+        # We normalize ANY user SSID → "3ENG.s-GUEST", enforce channel 6,
         # and use open auth (empty password) so the connection always works.
         # Detect WiFi BEFORE normalization so the flag reflects the original sketch.
         # header -> display name of the library the resolver merged for it.

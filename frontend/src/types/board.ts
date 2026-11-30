@@ -235,10 +235,10 @@ export function isKnownBoardKind(kind: string): kind is BoardKind {
  * failing to connect (issue #270).
  */
 export const EMULATED_WIFI_SSIDS = [
-  'Velxio-GUEST',
-  'PICSimLabWifi',
-  'Espressif',
-  'MasseyWifi',
+  '3ENG.s-GUEST',
+  '3ENG.s-Lab-01',
+  '3ENG-Home',
+  '3ENG-Class',
 ] as const;
 
 export const BOARD_KIND_LABELS: Record<BoardKind, string> = {

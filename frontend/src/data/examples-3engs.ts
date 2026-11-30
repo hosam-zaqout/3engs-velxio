@@ -1,7 +1,7 @@
 /**
  * 3ENG.s (www.3engs.com) — Arabic ESP32 web-server examples.
- * Added on top of Velxio (AGPL-3.0). Each sketch joins the simulator's
- * network ("Velxio-GUEST") as a STATION and serves a page; open it from the
+ * Added on top of 3ENG.s (AGPL-3.0). Each sketch joins the simulator's
+ * network ("3ENG.s-GUEST") as a STATION and serves a page; open it from the
  * Serial Monitor link (IoT Gateway). On real hardware, change the SSID and
  * password to your own network and open the printed IP address.
  */
@@ -9,10 +9,10 @@ import type { ExampleProject } from './examples';
 
 const WIFI_SETUP = `
 void connectWiFi() {
-  // في المحاكي: الشبكة الافتراضية "Velxio-GUEST" (مفتوحة).
+  // في المحاكي: الشبكة الافتراضية "3ENG.s-GUEST" (مفتوحة).
   // على اللوحة الحقيقية: اكتب اسم شبكتك وكلمة مرورها.
   WiFi.mode(WIFI_STA);
-  WiFi.begin("Velxio-GUEST", "", 6);
+  WiFi.begin("3ENG.s-GUEST", "", 6);
   Serial.print("Connecting to WiFi");
   while (WiFi.status() != WL_CONNECTED) {
     delay(500);

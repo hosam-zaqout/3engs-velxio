@@ -18,6 +18,10 @@ RUN npm install -g npm@11 --no-audit --no-fund \
  && npm run build:docker
 
 FROM ${BASE_IMAGE}
+# 3ENG.s — rename the emulated Wi-Fi networks inside the prebuilt QEMU
+# (same-length names; fails the build if the AP table is not found).
+COPY docker/3engs-wifi-names.py /tmp/3engs-wifi-names.py
+RUN python3 /tmp/3engs-wifi-names.py && rm /tmp/3engs-wifi-names.py
 RUN pip install --no-cache-dir "firebase-admin>=6.5.0"
 # Wokwi IoT gateway (MIT, github.com/wokwi/wokwigw) — used only by the
 # THREEENGS_NETLAB experiment on the private test service.

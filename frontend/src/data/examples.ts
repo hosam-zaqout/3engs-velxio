@@ -197,7 +197,7 @@ const legacyExamples: ExampleProject[] = [
     id: 'uno-oled-4pin-i2c',
     title: 'Arduino Uno: SSD1306 OLED (4-pin I2C)',
     description:
-      'Drive the cheap 4-pin SSD1306 OLED module (GND/VCC/SCL/SDA) over I2C from an Arduino Uno (SDA=A4, SCL=A5). Shows "Hello Velxio!" with a live counter.',
+      'Drive the cheap 4-pin SSD1306 OLED module (GND/VCC/SCL/SDA) over I2C from an Arduino Uno (SDA=A4, SCL=A5). Shows "Hello 3ENG.s!" with a live counter.',
     libraries: ['Adafruit SSD1306', 'Adafruit GFX Library'],
     category: 'displays',
     difficulty: 'intermediate',
@@ -234,7 +234,7 @@ void loop() {
   display.setTextColor(SSD1306_WHITE);
   display.setCursor(0, 0);
   display.println("Hello");
-  display.println("Velxio!");
+  display.println("3ENG.s!");
   display.setTextSize(1);
   display.setCursor(0, 48);
   display.print("Count: ");
@@ -314,7 +314,7 @@ void loop() {
   display.setTextColor(SSD1306_WHITE);
   display.setCursor(0, 0);
   display.println("Hello");
-  display.println("Velxio!");
+  display.println("3ENG.s!");
   display.setTextSize(1);
   display.setCursor(0, 48);
   display.printf("Count: %d", n);
@@ -700,7 +700,7 @@ void loop() {
   display.setTextColor(SSD1306_WHITE);
   display.setCursor(0, 0);
   display.println("Hello");
-  display.println("Velxio!");
+  display.println("3ENG.s!");
   display.setTextSize(1);
   display.setCursor(0, 48);
   display.print("Count: ");
@@ -780,7 +780,7 @@ void loop() {
   display.setTextColor(SSD1306_WHITE);
   display.setCursor(0, 0);
   display.println("Hello");
-  display.println("Velxio!");
+  display.println("3ENG.s!");
   display.setTextSize(1);
   display.setCursor(0, 48);
   display.print("Count: ");
@@ -1591,7 +1591,7 @@ void loop() {
     id: 'stm32-bluepill-oled',
     title: 'STM32: SSD1306 OLED Display (I2C)',
     description:
-      'Drive a 128x64 SSD1306 OLED over I2C1 from an STM32 Blue Pill (SCL=PB6, SDA=PB7). The framebuffer writes are captured by the QEMU I2C slave and rendered on the canvas. Shows "Hello Velxio!" with a live frame counter.',
+      'Drive a 128x64 SSD1306 OLED over I2C1 from an STM32 Blue Pill (SCL=PB6, SDA=PB7). The framebuffer writes are captured by the QEMU I2C slave and rendered on the canvas. Shows "Hello 3ENG.s!" with a live frame counter.',
     libraries: ['Adafruit SSD1306', 'Adafruit GFX Library'],
     category: 'displays',
     difficulty: 'intermediate',
@@ -1628,7 +1628,7 @@ void setup() {
   display.setTextColor(SSD1306_WHITE);
   display.setCursor(0, 0);
   display.println("Hello");
-  display.println("Velxio!");
+  display.println("3ENG.s!");
   display.display();
   Serial.println("OLED ready");
 }
@@ -1640,7 +1640,7 @@ void loop() {
   display.setTextColor(SSD1306_WHITE);
   display.setCursor(0, 0);
   display.println("Hello");
-  display.println("Velxio!");
+  display.println("3ENG.s!");
   display.setTextSize(1);
   display.setCursor(0, 48);
   display.print("Count: ");
@@ -1975,7 +1975,7 @@ void loop() {
   display.clearDisplay();
   display.setTextSize(1);
   display.setCursor(0, 0);
-  display.println("Velxio Weather");
+  display.println("3ENG.s Weather");
   display.setTextSize(2);
   display.setCursor(0, 16);
   display.print(t, 1);
@@ -3899,7 +3899,7 @@ void drawStaticUI() {
   tft.setTextSize(3);
   tft.setTextColor(tft.color565(255, 220, 0));
   tft.setCursor(20, 10);
-  tft.print("VELXIO TFT");
+  tft.print("3ENG.s TFT");
 
   // Subtitle
   tft.setTextSize(2);
@@ -4020,7 +4020,7 @@ void setup() {
   // Print a message to the LCD.
   lcd.print("Hello, Arduino!");
   lcd.setCursor(0, 1);
-  lcd.print("Velxio Emulator");
+  lcd.print("3ENG.s Emulator");
   lcd.setCursor(0, 2);
   lcd.print("LCD 2004 Test");
 }
@@ -8586,7 +8586,7 @@ const float NOM_TEMP_K = 298.15;  // 25 °C in Kelvin
 float readTempC() {
   int raw = analogRead(NTC_PIN);
   float v = raw * (VCC / 1023.0);
-  // Divider modelled by Velxio's ntc-temperature-sensor:
+  // Divider modelled by 3ENG.s's ntc-temperature-sensor:
   //   VCC → R_pull (10k) → A1 → R_NTC → GND.
   // Higher temperature → R_NTC drops → V FALLS, so
   //   r = R_pull * v / (VCC - v)
@@ -8935,7 +8935,7 @@ const float NOM_TEMP_K = 298.15;  // 25 °C
 float readTempC() {
   int raw = analogRead(NTC_PIN);
   float v = raw * (VCC / 1023.0);
-  // VCC → R_pull → A1 → R_NTC → GND (the divider Velxio models)
+  // VCC → R_pull → A1 → R_NTC → GND (the divider 3ENG.s models)
   float r = SERIES_R * v / (VCC - v);
   float st = log(r / NOM_R) / B_COEFF + 1.0 / NOM_TEMP_K;
   return (1.0 / st) - 273.15;
@@ -9765,7 +9765,7 @@ void loop() {
     id: 'esp32c3-wifi-scan',
     title: 'ESP32-C3 WiFi Scan',
     description:
-      'Scan for available WiFi networks on the ESP32-C3 (RISC-V). The emulated ESP32-C3 will find the "Velxio-GUEST" access point.',
+      'Scan for available WiFi networks on the ESP32-C3 (RISC-V). The emulated ESP32-C3 will find the "3ENG.s-GUEST" access point.',
     category: 'communication',
     difficulty: 'beginner',
     boardType: 'esp32-c3',
@@ -9812,14 +9812,14 @@ void loop() {
     id: 'esp32c3-wifi-connect',
     title: 'ESP32-C3 WiFi Connect',
     description:
-      'Connect the ESP32-C3 to the virtual "Velxio-GUEST" WiFi network and print the assigned IP address. Uses channel 6 for faster connection.',
+      'Connect the ESP32-C3 to the virtual "3ENG.s-GUEST" WiFi network and print the assigned IP address. Uses channel 6 for faster connection.',
     category: 'communication',
     difficulty: 'beginner',
     boardType: 'esp32-c3',
     boardFilter: 'esp32-c3',
     code: `#include <WiFi.h>
 
-const char* ssid = "Velxio-GUEST";
+const char* ssid = "3ENG.s-GUEST";
 
 void setup() {
   Serial.begin(115200);
@@ -9867,7 +9867,7 @@ void loop() {
     code: `#include <WiFi.h>
 #include <WebServer.h>
 
-const char* ssid = "Velxio-GUEST";
+const char* ssid = "3ENG.s-GUEST";
 WebServer server(80);
 
 int requestCount = 0;
@@ -9965,7 +9965,7 @@ void setup() {
   Serial.println("BLE init is detected but communication is not emulated.");
   Serial.println();
 
-  BLEDevice::init("Velxio-ESP32C3");
+  BLEDevice::init("3ENG-ESP32C3");
   pServer = BLEDevice::createServer();
   pServer->setCallbacks(new MyServerCallbacks());
 
@@ -9974,7 +9974,7 @@ void setup() {
     CHARACTERISTIC_UUID,
     BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_NOTIFY);
   pCharacteristic->addDescriptor(new BLE2902());
-  pCharacteristic->setValue("Hello from Velxio C3!");
+  pCharacteristic->setValue("Hello from 3ENG.s C3!");
 
   pService->start();
   BLEAdvertising* pAdvertising = BLEDevice::getAdvertising();
@@ -10008,7 +10008,7 @@ void loop() {
     id: 'esp32-wifi-scan',
     title: 'ESP32 WiFi Scan',
     description:
-      'Scan for available WiFi networks and display them in Serial Monitor. The emulated ESP32 will find the "Velxio-GUEST" access point.',
+      'Scan for available WiFi networks and display them in Serial Monitor. The emulated ESP32 will find the "3ENG.s-GUEST" access point.',
     category: 'communication',
     difficulty: 'beginner',
     boardType: 'esp32',
@@ -10055,14 +10055,14 @@ void loop() {
     id: 'esp32-wifi-connect',
     title: 'ESP32 WiFi Connect',
     description:
-      'Connect to the virtual "Velxio-GUEST" WiFi network and print the assigned IP address. Uses channel 6 for faster connection.',
+      'Connect to the virtual "3ENG.s-GUEST" WiFi network and print the assigned IP address. Uses channel 6 for faster connection.',
     category: 'communication',
     difficulty: 'beginner',
     boardType: 'esp32',
     boardFilter: 'esp32',
     code: `#include <WiFi.h>
 
-const char* ssid = "Velxio-GUEST";
+const char* ssid = "3ENG.s-GUEST";
 
 void setup() {
   Serial.begin(115200);
@@ -10110,7 +10110,7 @@ void loop() {
     code: `#include <WiFi.h>
 #include <WebServer.h>
 
-const char* ssid = "Velxio-GUEST";
+const char* ssid = "3ENG.s-GUEST";
 WebServer server(80);
 
 int requestCount = 0;
@@ -10209,7 +10209,7 @@ void setup() {
   Serial.println("is not emulated in the simulator.");
   Serial.println();
 
-  BLEDevice::init("Velxio-ESP32");
+  BLEDevice::init("3ENG-ESP32");
   pServer = BLEDevice::createServer();
   pServer->setCallbacks(new MyServerCallbacks());
 
@@ -10218,7 +10218,7 @@ void setup() {
     CHARACTERISTIC_UUID,
     BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_NOTIFY);
   pCharacteristic->addDescriptor(new BLE2902());
-  pCharacteristic->setValue("Hello from Velxio!");
+  pCharacteristic->setValue("Hello from 3ENG.s!");
 
   pService->start();
   BLEAdvertising* pAdvertising = BLEDevice::getAdvertising();
@@ -10364,7 +10364,7 @@ void setup() {
   display.setTextColor(SSD1306_WHITE);
   display.setCursor(0, 0);
   display.println("Hello");
-  display.println("Velxio!");
+  display.println("3ENG.s!");
   display.display();
   Serial.println("OLED ready!");
 }
@@ -10376,7 +10376,7 @@ void loop() {
   display.setTextColor(SSD1306_WHITE);
   display.setCursor(0, 0);
   display.println("Hello");
-  display.println("Velxio!");
+  display.println("3ENG.s!");
   display.setTextSize(1);
   display.setCursor(0, 48);
   display.printf("Count: %d", counter);
@@ -10769,7 +10769,7 @@ void loop() {
 void setup() {
   Serial.begin(115200);
   delay(1000);
-  Serial.println("=== Velxio ESP32-CAM webcam demo ===");
+  Serial.println("=== 3ENG.s ESP32-CAM webcam demo ===");
 
   camera_config_t cfg = {};
   cfg.ledc_channel = LEDC_CHANNEL_0;
@@ -10905,7 +10905,7 @@ void draw_status_bar(uint32_t bytes_in, bool decoded) {
   tft.setTextSize(1);
   tft.setTextColor(ILI9341_WHITE, ILI9341_BLACK);
   tft.setCursor(8, 6);
-  tft.print("VELXIO ESP32-CAM live preview");
+  tft.print("3ENG.s ESP32-CAM live preview");
   tft.setCursor(8, 22);
   tft.printf("frame %4u   %4u B   %s",
              (unsigned)frame_count, (unsigned)bytes_in,
@@ -10931,7 +10931,7 @@ void setup() {
   tft.setTextSize(3);
   tft.setTextColor(ILI9341_WHITE);
   tft.setCursor(20, 10);
-  tft.print("VELXIO");
+  tft.print("3ENG.s");
   tft.setTextSize(1);
   tft.setCursor(20, 38);
   tft.setTextColor(ILI9341_CYAN);
@@ -11097,7 +11097,7 @@ void loop() {
     boardType: 'esp32',
     tags: ['esp32', 'doom', 'fps', 'raycaster', 'ili9341', 'tft', '3d', 'game', 'gamepad', 'benchmark'],
     code: `/*
- * VELXIO DOOM - a first-person shooter on an ESP32 + ILI9341 320x240 TFT.
+ * 3ENG.s DOOM - a first-person shooter on an ESP32 + ILI9341 320x240 TFT.
  *
  * Textured walls, a cast floor and ceiling with distance fog, robots that
  * hunt you down, slimes that spit acid, doors, medkits and ammo, a blaster
@@ -12080,7 +12080,7 @@ static void drawHud(bool force) {
 void setup() {
   Serial.begin(115200);
   delay(200);
-  Serial.println("VELXIO DOOM -- ESP32 + ILI9341 (Adafruit, HW SPI)");
+  Serial.println("3ENG.s DOOM -- ESP32 + ILI9341 (Adafruit, HW SPI)");
   pinMode(BTN_UP, INPUT_PULLUP);
   pinMode(BTN_DOWN, INPUT_PULLUP);
   pinMode(BTN_LEFT, INPUT_PULLUP);
@@ -12095,7 +12095,7 @@ void setup() {
   tft.setTextSize(4);
   tft.setTextColor(RGB565(200, 30, 20));
   tft.setCursor(30, 70);
-  tft.print("VELXIO DOOM");
+  tft.print("3ENG.s DOOM");
   tft.setTextSize(1);
   tft.setTextColor(RGB565(180, 180, 180));
   tft.setCursor(52, 130);

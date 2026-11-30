@@ -29,7 +29,7 @@ _SHIM = r'''#include <WiFi.h>
 static bool _3eSoftAP(const char* ssid, const char* pass = nullptr, int = 1, int = 0, int = 4, bool = false) {
   Serial.printf("\n[3ENG-AP]\t%s\t%s\n", ssid ? ssid : "", pass ? pass : "");
   WiFi.mode(WIFI_STA);
-  WiFi.begin("Velxio-GUEST", "", 6);
+  WiFi.begin("3ENG.s-GUEST", "", 6);
   unsigned long t0 = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - t0 < 20000) delay(100);
   Serial.printf("[3ENG-AP] simulated access point ready (board IP %s)\n", WiFi.localIP().toString().c_str());

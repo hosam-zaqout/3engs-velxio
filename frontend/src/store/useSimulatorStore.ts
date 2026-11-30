@@ -3216,14 +3216,14 @@ export const useSimulatorStore = create<SimulatorState>((set, get) => {
           // home SSID would scan, find nothing, and busy-wait on
           // isconnected() forever — which is what every gallery example
           // that ships a made-up SSID would do. Redirecting to
-          // Velxio-GUEST keeps those sketches on the REAL stack (DHCP on
+          // 3ENG.s-GUEST keeps those sketches on the REAL stack (DHCP on
           // 192.168.4.x, DNS, outbound TCP through SLIRP) instead of
           // reviving the fake stub for them. Known SSIDs pass through
           // untouched, and the rewrite is announced on serial so nobody
           // debugs a connection they didn't make.
           // Custom AP parts (overlay-provided window seam) replace the
           // network list the shim knows about — and the redirect target
-          // becomes the FIRST project network instead of Velxio-GUEST.
+          // becomes the FIRST project network instead of 3ENG.s-GUEST.
           // Without the provider (OSS build) the classic four stand.
           const customSsids =
             (

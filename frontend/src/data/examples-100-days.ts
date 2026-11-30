@@ -8,7 +8,7 @@
  *
  *     python test/test_100_days/_emit_examples_data.py
  *
- * Only the projects Velxio can run end-to-end are emitted (49/78 at the
+ * Only the projects 3ENG.s can run end-to-end are emitted (49/78 at the
  * time of generation — see test/test_100_days/README.md for the full
  * compatibility matrix). Each example is a MicroPython project; the
  * editor switches into MicroPython mode automatically when one of these
@@ -3002,7 +3002,7 @@ from time import sleep
 from bmp180 import BMP180
 
 # -------- WiFi --------
-wifissid = "Wokwi-GUEST"
+wifissid = "3ENG.s-GUEST"
 wifipass = ""
 
 # -------- Blynk Token --------
@@ -5107,7 +5107,7 @@ import network
 import ntptime
 
 # ========== WIFI CONFIG ==========
-SSID = "Wokwi-GUEST"
+SSID = "3ENG.s-GUEST"
 PASSWORD = ""
 
 # ========== CONNECT WIFI ==========
@@ -7624,7 +7624,7 @@ URL       = 'https://apiv2.favoriot.com/v2/streams'
 #import machine, utime, network, urequests, ujson
 
 # ─── WiFi Credentials ───────────────────────────
-SSID     = 'Wokwi-GUEST'
+SSID     = '3ENG.s-GUEST'
 PASSWORD = ''
 
 

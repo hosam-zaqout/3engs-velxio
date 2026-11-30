@@ -1,6 +1,6 @@
 /**
  * 3ENG.s (www.3engs.com) — Arabic ESP32 Access Point (softAP) examples.
- * Added on top of Velxio (AGPL-3.0).
+ * Added on top of 3ENG.s (AGPL-3.0).
  *
  * Every sketch creates the access point "3ENG.S" (password "3engineers") and
  * serves an Arabic control page on it.

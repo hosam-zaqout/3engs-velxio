@@ -1,7 +1,7 @@
 /**
  * Retro Intel/Zilog CPU examples.
  *
- * These projects place Velxio's bundled "i8080 mini-computer" custom chips
+ * These projects place 3ENG.s's bundled "i8080 mini-computer" custom chips
  * on the canvas pre-wired to Arduino Uno boards. Because custom chips are
  * shipped as C source (the WASM is compiled on demand by the backend), each
  * example arrives with sourceC + chipJson populated and wasmBase64 empty —
@@ -747,7 +747,7 @@ export const retroIntelExamples: ExampleProject[] = [
 
   // ── Z80 Larson Scanner — NO board (general-purpose electronics) ──
   // A programmable Z80 chip + 8 LEDs + a regulated power supply, with NO
-  // Arduino/ESP32 on the canvas. Demonstrates that Velxio runs custom chips
+  // Arduino/ESP32 on the canvas. Demonstrates that 3ENG.s runs custom chips
   // standalone. Board-less (boardFilter: 'digital'); larson.s is the chip's
   // editable program (its own section in the file explorer) — Run assembles
   // it to ROM and compiles the chip WASM.

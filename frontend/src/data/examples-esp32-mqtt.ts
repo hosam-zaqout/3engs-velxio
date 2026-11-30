@@ -2,7 +2,7 @@
  * ESP32 WiFi + MQTT gallery example.
  *
  * Proves the networking path end to end: the ESP32 joins the emulator's
- * virtual AP (SSID "Velxio-GUEST"), reaches the internet via QEMU slirp NAT,
+ * virtual AP (SSID "3ENG.s-GUEST"), reaches the internet via QEMU slirp NAT,
  * and round-trips MQTT messages through a public broker (broker.hivemq.com).
  *
  * Self-contained: the sketch publishes to a unique topic AND subscribes to
@@ -14,14 +14,14 @@
 import type { ExampleProject } from './examples';
 
 const ESP32_MQTT_CODE = `// ESP32 + WiFi + MQTT (PubSubClient)
-// Joins the emulator AP "Velxio-GUEST", connects to a public MQTT broker,
+// Joins the emulator AP "3ENG.s-GUEST", connects to a public MQTT broker,
 // then publishes to its own topic and subscribes to it, so every message
 // round-trips through the broker and toggles GPIO2. Open the Serial Monitor
 // at 115200. Wire an LED to GPIO2 to watch it blink on each round-trip.
 #include <WiFi.h>
 #include <PubSubClient.h>
 
-const char* WIFI_SSID = "Velxio-GUEST";  // open AP the emulator advertises
+const char* WIFI_SSID = "3ENG.s-GUEST";  // open AP the emulator advertises
 const char* MQTT_BROKER = "broker.hivemq.com";
 const int MQTT_PORT = 1883;
 const int LED = 2;
@@ -52,7 +52,7 @@ void connectMQTT() {
   mqtt.setServer(MQTT_BROKER, MQTT_PORT);
   mqtt.setCallback(onMessage);
   while (!mqtt.connected()) {
-    String cid = "velxio-" + String((uint32_t)ESP.getEfuseMac(), HEX);
+    String cid = "3engs-" + String((uint32_t)ESP.getEfuseMac(), HEX);
     Serial.printf("MQTT: connecting to %s as %s ...\\n", MQTT_BROKER, cid.c_str());
     if (mqtt.connect(cid.c_str())) {
       Serial.println("MQTT connected");
@@ -72,7 +72,7 @@ void setup() {
   Serial.begin(115200);
   pinMode(LED, OUTPUT);
   delay(500);
-  topic = "velxio/demo/" + String((uint32_t)ESP.getEfuseMac(), HEX);
+  topic = "3engs/demo/" + String((uint32_t)ESP.getEfuseMac(), HEX);
   connectWiFi();
   connectMQTT();
 }
@@ -98,7 +98,7 @@ export const esp32MqttExamples: ExampleProject[] = [
       "to its own topic and subscribes to it, so every message round-trips through " +
       'broker.hivemq.com and toggles GPIO2 — a self-contained test of WiFi and MQTT ' +
       'with no external setup. Open the Serial Monitor at 115200 to watch it connect ' +
-      'and exchange messages. The emulator advertises an open AP named "Velxio-GUEST".',
+      'and exchange messages. The emulator advertises an open AP named "3ENG.s-GUEST".',
     category: 'communication',
     difficulty: 'intermediate',
     boardType: 'esp32',
