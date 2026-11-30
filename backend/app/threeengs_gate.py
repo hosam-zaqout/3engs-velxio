@@ -3,9 +3,12 @@
 Added by 3ENG.s (www.3engs.com) on top of Velxio (AGPL-3.0).
 Every compile-type request must carry `Authorization: Bearer <Firebase ID token>`
 issued for the `engs-website` Firebase project. Each user gets a weekly quota
-(free: THREEENGS_FREE_WEEKLY, subscribers to "Advanced Tools": THREEENGS_PRO_WEEKLY).
-Usage is stored in Firestore `sim_usage/{uid}`; the subscription flag is read
-from `entitlements/{uid}.toolsPro` (written only by the site's payment backend).
+by plan: free / student / pro. The plan is read from `entitlements/{uid}`
+(written only by the site's backend): toolsPro (lifetime) or proUntil -> pro,
+studentUntil -> student. The weekly limits come from `site_config/plans`
+(freeWeekly / studentWeekly / proWeekly, cached 5 minutes), falling back to
+THREEENGS_FREE_WEEKLY / THREEENGS_STUDENT_WEEKLY / THREEENGS_PRO_WEEKLY.
+Usage is stored in Firestore `sim_usage/{uid}`.
 
 A build served from the artifact cache (identical sources already compiled,
 e.g. an unmodified gallery example) is free: /api/compile/start reads the
@@ -31,6 +34,7 @@ from starlette.responses import JSONResponse
 PROJECT = os.environ.get("THREEENGS_FIREBASE_PROJECT", "engs-website")
 FREE = int(os.environ.get("THREEENGS_FREE_WEEKLY", "20"))
 PRO = int(os.environ.get("THREEENGS_PRO_WEEKLY", "200"))
+STUDENT = int(os.environ.get("THREEENGS_STUDENT_WEEKLY", "40"))
 ENABLED = os.environ.get("THREEENGS_GATE", "1") != "0"
 ADMIN_EMAILS = {e.strip().lower() for e in os.environ.get(
     "THREEENGS_ADMIN_EMAILS", "hosam2564491@gmail.com,info@3engs.com").split(",") if e.strip()}
@@ -66,6 +70,48 @@ def _verify(token: str) -> dict:
     return auth.verify_id_token(token)
 
 
+_cfg = {"at": 0.0, "limits": None}
+
+
+def _limits() -> dict:
+    """Weekly limits per plan from site_config/plans (cached 5 min)."""
+    import time
+    now = time.time()
+    if _cfg["limits"] is None or now - _cfg["at"] > 300:
+        lim = {"free": FREE, "student": STUDENT, "pro": PRO}
+        try:
+            snap = _firestore().collection("site_config").document("plans").get()
+            d = snap.to_dict() if snap.exists else {}
+            for k, f in (("free", "freeWeekly"), ("student", "studentWeekly"), ("pro", "proWeekly")):
+                v = d.get(f)
+                if isinstance(v, (int, float)) and v >= 0:
+                    lim[k] = int(v)
+        except Exception:
+            pass
+        _cfg.update(at=now, limits=lim)
+    return _cfg["limits"]
+
+
+def _tier(ent) -> str:
+    """free / student / pro from an entitlements snapshot."""
+    if not ent.exists:
+        return "free"
+    e = ent.to_dict() or {}
+    now = _dt.datetime.now(_dt.timezone.utc)
+
+    def alive(v):
+        try:
+            return v is not None and v > now
+        except TypeError:
+            return False
+
+    if e.get("toolsPro") is True or alive(e.get("proUntil")):
+        return "pro"
+    if alive(e.get("studentUntil")):
+        return "student"
+    return "free"
+
+
 def _week_key(now: _dt.datetime | None = None) -> str:
     y, w, _ = (now or _dt.datetime.utcnow()).isocalendar()
     return f"{y}-W{w:02d}"
@@ -81,12 +127,12 @@ def _plan(uid: str, claims: dict) -> tuple[int, int, bool, bool]:
         else:
             u = db.collection("users").document(uid).get()
             admin = bool(u.exists and (u.to_dict() or {}).get("role") == "admin")
-    ent = db.collection("entitlements").document(uid).get()
-    pro = bool(ent.exists and (ent.to_dict() or {}).get("toolsPro") is True)
+    tier = _tier(db.collection("entitlements").document(uid).get())
+    pro = tier == "pro"
     snap = db.collection("sim_usage").document(uid).get()
     d = snap.to_dict() if snap.exists else {}
     used = int(d.get("count", 0)) if d.get("week") == _week_key() else 0
-    return used, (PRO if pro else FREE), pro, admin
+    return used, _limits()[tier], pro, admin
 
 
 def _count(uid: str, pro: bool) -> int:
@@ -123,9 +169,9 @@ def _consume(uid: str) -> tuple[bool, int, int, bool]:
     from google.cloud import firestore as gfs
 
     db = _firestore()
-    ent = db.collection("entitlements").document(uid).get()
-    pro = bool(ent.exists and (ent.to_dict() or {}).get("toolsPro") is True)
-    limit = PRO if pro else FREE
+    tier = _tier(db.collection("entitlements").document(uid).get())
+    pro = tier == "pro"
+    limit = _limits()[tier]
     ref = db.collection("sim_usage").document(uid)
     week = _week_key()
 
