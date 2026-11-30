@@ -2,6 +2,14 @@
 # image (frontend + base already inside) and overlays the Python app.
 ARG PREV_IMAGE=us-central1-docker.pkg.dev/engs-website/sim/velxio:latest
 FROM ${PREV_IMAGE}
+# 3ENG.s — bake the Arduino cores into the image (fast cold starts).
+# /root/.arduino15 is a VOLUME in the base image, so anything written there at
+# build time is discarded: install under /opt/arduino15 instead and point
+# arduino-cli at it (entrypoint.sh exports ARDUINO_CONFIG_FILE/_DIRECTORIES_DATA).
+COPY docker/entrypoint.sh /app/entrypoint.sh
+RUN sed -i 's/[[:cntrl:]]$//' /app/entrypoint.sh && chmod +x /app/entrypoint.sh
+ENV ARDUINO_CONFIG_FILE=/opt/arduino15/arduino-cli.yaml ARDUINO_DIRECTORIES_DATA=/opt/arduino15
+RUN if [ ! -f /opt/arduino15/.3engs-baked ]; then mkdir -p /opt/arduino15  && arduino-cli config init --dest-file /opt/arduino15/arduino-cli.yaml --overwrite  && arduino-cli config set directories.data /opt/arduino15  && arduino-cli config add board_manager.additional_urls       https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json       https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json       http://drazzy.com/package_drazzy.com_index.json  && (cp /opt/arduino15-seed/package_*.json /opt/arduino15/ 2>/dev/null || true)  && arduino-cli core update-index  && arduino-cli core install arduino:avr  && arduino-cli core install rp2040:rp2040  && arduino-cli core install ATTinyCore:avr@1.4.1  && arduino-cli core list  && rm -rf /opt/arduino15/staging  && touch /opt/arduino15/.3engs-baked; fi
 COPY backend/app/ /app/app/
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 # the bridge is a static file — no frontend rebuild needed for it

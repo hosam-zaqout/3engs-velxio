@@ -14,6 +14,18 @@ if [ -z "$SECRET_KEY" ]; then
     export SECRET_KEY="$(cat "$SECRET_FILE")"
 fi
 
+# 3ENG.s: the AVR / RP2040 / ATTiny cores are baked into the image under
+# /opt/arduino15 (Dockerfile.3engs). Without this, every Cloud Run cold start
+# downloaded and installed ~400 MB of toolchains (about two minutes) before
+# the server could answer.
+if [ -f /opt/arduino15/.3engs-baked ]; then
+    export ARDUINO_CONFIG_FILE=/opt/arduino15/arduino-cli.yaml
+    export ARDUINO_DIRECTORIES_DATA=/opt/arduino15
+    echo "⚡ Arduino cores baked into the image — skipping first-boot install"
+    THREEENGS_CORES_BAKED=1
+fi
+
+if [ -z "${THREEENGS_CORES_BAKED:-}" ]; then
 # Ensure arduino-cli config and board manager URLs are set up
 if [ ! -f /root/.arduino15/arduino-cli.yaml ]; then
     echo "📦 Initializing arduino-cli config..."
@@ -74,6 +86,7 @@ arduino-cli core install ATTinyCore:avr@1.4.1 2>/dev/null || true
 if [ "${ENABLE_PRO:-}" = "true" ] || [ "${VELXIO_INSTALL_STM32:-}" = "1" ]; then
     arduino-cli core install STMicroelectronics:stm32 2>/dev/null || true
 fi
+fi  # THREEENGS_CORES_BAKED
 
 # ESP32 compilation now uses ESP-IDF instead of arduino-cli.
 # arduino-cli ESP32 core is no longer needed for QEMU-compatible builds.
