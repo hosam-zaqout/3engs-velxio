@@ -138,7 +138,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ editorMenu, editorToolbar 
               height="20"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="#0071e3"
+              stroke="#F59E0B"
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -147,9 +147,10 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ editorMenu, editorToolbar 
               <rect x="9" y="9" width="6" height="6" />
               <path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4" />
             </svg>
-            <Link to={localize('/')} style={{ textDecoration: 'none', color: 'inherit' }}>
-              <span className="header-title">Velxio</span>
-            </Link>
+            {/* 3ENG.s branding: the brand links back to the 3ENG CAD start page (top window, not the iframe) */}
+            <a href="https://www.3engs.com/cad/" target="_top" rel="noopener" style={{ textDecoration: 'none', color: 'inherit' }}>
+              <span className="header-title">3ENG <span style={{ color: '#F59E0B' }}>CAD</span></span>
+            </a>
           </div>
 
           {/* Main nav links (web only). The Tauri desktop build hides
