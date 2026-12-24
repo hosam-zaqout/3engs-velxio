@@ -1,0 +1,3 @@
+{$SIM_HOST} {
+	reverse_proxy velxio:80
+}

@@ -1,0 +1,17 @@
+# Speed test only: sign-in is off, so the port is bound to localhost and is
+# reached through the SSH tunnel that vps.ps1 opens. Never publish this one.
+name: simbench
+services:
+  velxio:
+    image: ${SIM_IMAGE:-us-central1-docker.pkg.dev/engs-website/sim/velxio:latest}
+    init: true
+    environment:
+      THREEENGS_GATE: "0"
+      CCACHE_MAXSIZE: 8G
+      VELXIO_ESP32_QEMU_MAX_INSTANCES: ${SIM_BOARDS:-8}
+    ports: ["127.0.0.1:8088:80"]
+    mem_limit: ${SIM_MEM:-7g}
+    memswap_limit: ${SIM_MEMSWAP:-10g}
+    pids_limit: 4096
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [NET_RAW, MKNOD, AUDIT_WRITE, SETFCAP, SYS_CHROOT]

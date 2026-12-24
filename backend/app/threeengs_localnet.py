@@ -180,7 +180,8 @@ async def localnet_ws(ws: WebSocket, session: str) -> None:
     if gate.ENABLED:
         try:
             claims = await asyncio.to_thread(gate._verify, token)
-            who = {"uid": claims.get("uid") or claims.get("sub"), "email": claims.get("email") or "", "name": claims.get("name") or ""}
+            who = {"uid": claims.get("uid") or claims.get("sub"), "email": claims.get("email") or "", "name": claims.get("name") or "",
+                   "token": claims.get("_token", "")}
         except Exception:  # noqa: BLE001
             await ws.close(code=4401)
             return

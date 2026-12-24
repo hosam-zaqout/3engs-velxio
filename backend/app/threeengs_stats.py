@@ -29,6 +29,12 @@ def _key(s: str | None) -> str:
 
 def _write(kind: str, who: dict | None, extra: dict) -> None:
     try:
+        from app import threeengs_remote as remote
+        if remote.ENABLED:  # no Google key here: the site's function writes it
+            token = (who or {}).get("token")
+            if token:       # "login" refusals have no user, so they are not logged
+                remote.call(token, "log", kind=kind, extra={k: v for k, v in extra.items() if v is not None})
+            return
         from google.cloud import firestore as gfs
         from app.threeengs_gate import _firestore
 

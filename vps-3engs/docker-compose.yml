@@ -1,0 +1,47 @@
+# 3ENG.s simulator on a plain VPS (Hetzner / OVH). No Google key is stored here:
+# see backend/app/threeengs_remote.py for the reason.
+name: sim
+services:
+  velxio:
+    image: ${SIM_IMAGE:-us-central1-docker.pkg.dev/engs-website/sim/velxio:latest}
+    restart: unless-stopped
+    init: true
+    environment:
+      THREEENGS_GATE: "1"
+      THREEENGS_REMOTE: ${SIM_GATE_URL:-https://us-central1-engs-website.cloudfunctions.net/simGate}
+      VELXIO_ARTIFACT_CACHE: /mnt/cache/artifacts-3eng
+      VELXIO_ARTIFACT_CACHE_MAX_ENTRIES: "5000"
+      VELXIO_ARTIFACT_CACHE_MAX_AGE_S: "31536000"
+      CCACHE_MAXSIZE: 8G
+      VELXIO_ESP32_QEMU_MAX_INSTANCES: ${SIM_BOARDS:-8}
+    volumes:
+      - ./cache:/mnt/cache
+      - data:/app/data
+      - arduino:/root/Arduino
+      - ccache:/var/cache/ccache
+      - build:/var/lib/velxio-build
+    expose: ["80"]
+    # Students' code runs here: keep room for the system and for Caddy.
+    mem_limit: ${SIM_MEM:-7g}
+    memswap_limit: ${SIM_MEMSWAP:-10g}
+    pids_limit: 4096
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [NET_RAW, MKNOD, AUDIT_WRITE, SETFCAP, SYS_CHROOT]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-m", "8", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 4
+      start_period: 120s
+    logging: { driver: json-file, options: { max-size: 20m, max-file: "3" } }
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      SIM_HOST: ${SIM_HOST:-sim.3engs.com}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+volumes: { data: {}, arduino: {}, ccache: {}, build: {}, caddy: {} }

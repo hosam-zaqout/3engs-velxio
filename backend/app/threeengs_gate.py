@@ -31,6 +31,8 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
+from app import threeengs_remote as remote
+
 PROJECT = os.environ.get("THREEENGS_FIREBASE_PROJECT", "engs-website")
 FREE = int(os.environ.get("THREEENGS_FREE_WEEKLY", "20"))
 PRO = int(os.environ.get("THREEENGS_PRO_WEEKLY", "200"))
@@ -64,6 +66,8 @@ def _firestore():
 
 
 def _verify(token: str) -> dict:
+    if remote.ENABLED:
+        return remote.verify(token)
     from firebase_admin import auth
 
     _firestore()  # make sure the app is initialised
@@ -119,6 +123,8 @@ def _week_key(now: _dt.datetime | None = None) -> str:
 
 def _plan(uid: str, claims: dict) -> tuple[int, int, bool, bool]:
     """(used, limit, pro, admin) for this week, without counting anything."""
+    if remote.ENABLED:
+        return remote.plan(claims["_token"])
     db = _firestore()
     admin = False
     if claims.get("email_verified"):
@@ -135,8 +141,10 @@ def _plan(uid: str, claims: dict) -> tuple[int, int, bool, bool]:
     return used, _limits()[tier], pro, admin
 
 
-def _count(uid: str, pro: bool) -> int:
+def _count(uid: str, pro: bool, token: str = "") -> int:
     """Count one real build (no limit check — the route already enforced it)."""
+    if remote.ENABLED:
+        return remote.count(token)
     from google.cloud import firestore as gfs
 
     db = _firestore()
@@ -164,8 +172,10 @@ def quota_refusal(info: dict):
                  used=info["used"], limit=info["limit"], pro=info["pro"])
 
 
-def _consume(uid: str) -> tuple[bool, int, int, bool]:
+def _consume(uid: str, token: str = "") -> tuple[bool, int, int, bool]:
     """Atomically count one compile. Returns (allowed, used, limit, pro)."""
+    if remote.ENABLED:
+        return remote.consume(token)
     from google.cloud import firestore as gfs
 
     db = _firestore()
@@ -225,12 +235,13 @@ class ThreeEngsGate(BaseHTTPMiddleware):
                 return _deny(503, "quota_error", "تعذّر التحقق من الرصيد، حاول بعد قليل", "Could not check your quota, try again shortly")
             info = {"used": used, "limit": limit, "pro": pro, "admin": admin,
                     "over": (not admin) and used >= limit, "free": False,
-                    "who": {"uid": uid, "email": claims.get("email") or "", "name": claims.get("name") or "", "admin": admin}}
+                    "who": {"uid": uid, "email": claims.get("email") or "", "name": claims.get("name") or "", "admin": admin,
+                            "token": claims.get("_token", "")}}
             request.scope["threeengs"] = info
             resp = await call_next(request)
             if resp.status_code == 200 and not info["free"] and not admin:
                 try:
-                    used = await asyncio.to_thread(_count, uid, pro)
+                    used = await asyncio.to_thread(_count, uid, pro, claims.get("_token", ""))
                 except Exception as e:
                     print("[3engs-gate] count error:", repr(e))
             if resp.status_code in (200, 402):
@@ -238,7 +249,7 @@ class ThreeEngsGate(BaseHTTPMiddleware):
             return resp
         if metered:
             try:
-                ok, used, limit, pro = _consume(uid)
+                ok, used, limit, pro = _consume(uid, claims.get("_token", ""))
             except Exception as e:  # Firestore outage must not open the gate silently
                 print("[3engs-gate] quota error:", repr(e))
                 return _deny(503, "quota_error", "تعذّر التحقق من الرصيد، حاول بعد قليل", "Could not check your quota, try again shortly")
