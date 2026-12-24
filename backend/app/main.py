@@ -99,6 +99,9 @@ from app import threeengs_localnet, threeengs_netlab  # noqa: E402
 app.add_middleware(ThreeEngsGate)
 app.include_router(threeengs_localnet.router)  # 3ENG.s local network bridge
 app.include_router(threeengs_netlab.router)    # 3ENG.s net-lab probe (test service only)
+# 3ENG.s: board web pages run sandboxed, apart from the simulator's origin
+from app.threeengs_boardpage import BoardPageMiddleware  # noqa: E402
+app.add_middleware(BoardPageMiddleware)
 
 # Include routers
 app.include_router(compile.router, prefix="/api/compile", tags=["compilation"])

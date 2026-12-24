@@ -20,6 +20,7 @@
  * undo, colors and running-state gating.
  */
 
+import { isSafeElementProp } from '../../lib/safeElementProps';
 import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -283,6 +284,7 @@ export const PartInspectorDialog: React.FC<PartInspectorDialogProps> = ({
           ...metaRef.current.defaultValues,
           ...componentProperties,
         })) {
+          if (!isSafeElementProp(k)) continue; // 3ENG.s
           try {
             (made as any)[k] = v;
           } catch {

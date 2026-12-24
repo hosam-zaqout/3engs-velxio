@@ -20,6 +20,7 @@
  */
 
 import { importVlxFile, VlxParseError } from './vlxFile';
+import { useProjectStore } from '../store/useProjectStore';
 import { importFromWokwiZip } from './wokwiZip';
 import type { ImportResult } from './wokwiZip';
 
@@ -64,6 +65,8 @@ export async function importProjectFile(file: File): Promise<ProjectImportResult
 
   if (lower.endsWith('.zip')) {
     const result = await importFromWokwiZip(file);
+    // 3ENG.s: the zip replaces the workspace, so it is no longer the open project
+    useProjectStore.getState().clearCurrentProject();
     return { kind: 'zip', ...result };
   }
 

@@ -11,6 +11,7 @@
  * - Handles component lifecycle
  */
 
+import { isSafeElementProp } from '../lib/safeElementProps';
 import React, { useRef, useEffect, useCallback, useReducer } from 'react';
 import type { ComponentMetadata } from '../types/component-metadata';
 import {
@@ -198,6 +199,7 @@ export const DynamicComponent: React.FC<DynamicComponentProps> = ({
     let changed = false;
     const numericChanges: Record<string, number> = {};
     Object.entries(properties).forEach(([key, value]) => {
+      if (!isSafeElementProp(key)) return; // 3ENG.s: shared projects are untrusted
       try {
         // Display framebuffers round-trip through saved projects as strings
         // ('' — the generated metadata lists imageData as a text prop).
@@ -464,6 +466,7 @@ export const DynamicComponent: React.FC<DynamicComponentProps> = ({
 
     // Set initial properties
     Object.entries(properties).forEach(([key, value]) => {
+      if (!isSafeElementProp(key)) return;
       try {
         // Same guard as the property-sync effect above: the persisted
         // imageData string must never replace the element's live ImageData

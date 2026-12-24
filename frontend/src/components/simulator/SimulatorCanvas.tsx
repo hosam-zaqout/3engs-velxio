@@ -3103,7 +3103,7 @@ export const SimulatorCanvas = ({ headerSlot }: SimulatorCanvasProps = {}) => {
                       ) {
                         openDeviceGateway(gatewayUrl);
                       } else {
-                        window.open(gatewayUrl, '_blank');
+                        window.open(gatewayUrl, '_blank', 'noopener');
                       }
                     };
                     return (

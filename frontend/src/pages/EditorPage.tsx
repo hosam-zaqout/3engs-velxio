@@ -20,6 +20,7 @@ import { SerialMonitor } from '../components/simulator/SerialMonitor';
 import { Oscilloscope } from '../components/simulator/Oscilloscope';
 import { AppHeader } from '../components/layout/AppHeader';
 import { triggerSaveAction } from '../lib/proSaveAction';
+import { installThreeengsProjects } from '../lib/threeengsProjects';
 import { GitHubStarBanner } from '../components/layout/GitHubStarBanner';
 import { useSimulatorStore } from '../store/useSimulatorStore';
 import { useEditorStore } from '../store/useEditorStore';
@@ -120,6 +121,7 @@ export const EditorPage: React.FC = () => {
   // (not the empty starter board). One-shot; see utils/workspaceDraft.
   useEffect(() => {
     restoreStashedWorkspace();
+    installThreeengsProjects(); // 3ENG.s: save/open from the host page
   }, []);
 
   const [showNewProjectDialog, setShowNewProjectDialog] = useState(false);
