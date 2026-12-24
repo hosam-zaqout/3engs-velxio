@@ -49,12 +49,17 @@ switch ($Step) {
     }
   }
   "cache" {
-    $tmp = Join-Path $env:TEMP "3engs-artifacts"; New-Item -ItemType Directory -Force $tmp | Out-Null
-    & $g storage rsync "gs://engs-website-sim-cache/artifacts-3eng" $tmp --recursive --project engs-website
+    # Server to bucket directly. Run it before "live": the short-lived token must
+    # never share the machine with students' code.
+    & ssh @opt $srv "docker ps -q | grep -q . && exit 9 || exit 0"
+    if ($LASTEXITCODE -ne 0) { throw "a container is running on the server: stop it first" }
+    & scp @opt "$PSScriptRoot\fetch-cache.py" "${srv}:$dir/"
+    if ($LASTEXITCODE -ne 0) { throw "copy failed" }
+    $t = & $g auth print-access-token
+    if (-not $t) { throw "gcloud is not signed in" }
+    $t | & ssh @opt $srv "python3 $dir/fetch-cache.py"
+    $t = $null
     if ($LASTEXITCODE -ne 0) { throw "download failed" }
-    & scp @opt -q -r "$tmp" "${srv}:$dir/cache/"
-    if ($LASTEXITCODE -ne 0) { throw "upload failed" }
-    Invoke-Srv "cp -rn $dir/cache/3engs-artifacts/. $dir/cache/artifacts-3eng/ && rm -r $dir/cache/3engs-artifacts && ls $dir/cache/artifacts-3eng | wc -l"
   }
   "live" {
     Send-Files

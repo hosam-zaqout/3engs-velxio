@@ -74,7 +74,7 @@ async function measure(name, unit, n, fn) {
 await json(`${URL0}/health`);
 const first = {};
 for (const k of Object.keys(SK)) await measure(`${k}: first build`, "s", 1, async () => { const r = await compile(k); first[k] = r.bin; return r.s; });
-for (const n of [1, 5, 10]) for (const k of Object.keys(SK)) await measure(`${k}: ${n} student${n > 1 ? "s" : ""}`, "s", n, async () => (await compile(k)).s);
+for (const n of process.env.BENCH_QUICK ? [] : [1, 5, 10]) for (const k of Object.keys(SK)) await measure(`${k}: ${n} student${n > 1 ? "s" : ""}`, "s", n, async () => (await compile(k)).s);
 if (first.esp32) for (const n of [1, 3, 5, 8]) { await measure(`emulation: ${n} board${n > 1 ? "s" : ""}`, "loops/s", n, (i) => simulate(first.esp32, `${n}-${i}`)); await sleep(3000); }
 console.log("saved", file(b));
 process.exit(Object.values(results).some((x) => x.failed) ? 2 : 0);

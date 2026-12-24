@@ -1,0 +1,7 @@
+# With docker-compose.bench.yml: speed test on the live volumes, so the slow
+# first ESP32 build is done before the students arrive.
+name: sim
+services:
+  velxio:
+    volumes: [data:/app/data, arduino:/root/Arduino, ccache:/var/cache/ccache, build:/var/lib/velxio-build]
+volumes: { data: {}, arduino: {}, ccache: {}, build: {} }
