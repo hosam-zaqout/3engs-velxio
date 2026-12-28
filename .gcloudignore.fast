@@ -8,5 +8,7 @@
 backend/tests/
 **/__pycache__/
 !frontend/
+frontend/*
 !frontend/public/
+frontend/public/*
 !frontend/public/3engs-bridge.js
