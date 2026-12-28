@@ -226,6 +226,11 @@ class ThreeEngsGate(BaseHTTPMiddleware):
                 # route refuse every new build, so a guest never costs a compile.
                 request.scope["threeengs"] = {"guest": True, "over": True, "free": False}
                 return await call_next(request)
+            if signed and request.headers.get("x-3engs-guest") == "1":
+                # Opening an example asks for its libraries. Its ready build does not
+                # need them, so answer "fine" and install nothing: a refusal here made
+                # the page ask visitors to sign in before they pressed Run.
+                return JSONResponse({"success": True})
             from app import threeengs_stats
             threeengs_stats.log("login")
             return _deny(401, "login", "سجّل الدخول إلى 3ENG.s أولاً", "Please sign in to 3ENG.s first")
