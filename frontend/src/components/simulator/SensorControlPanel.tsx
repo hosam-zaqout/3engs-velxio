@@ -15,6 +15,7 @@ import {
   getLastSensorValues,
   replayProjectSensorValues,
 } from '../../simulation/SensorUpdateRegistry';
+import { panelText, partName } from '../../i18n/partNamesAr';
 import './SensorControlPanel.css';
 
 interface SensorControlPanelProps {
@@ -49,7 +50,7 @@ export const SensorControlPanel: React.FC<SensorControlPanelProps> = ({
   sensorName,
   onClose,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // Instance-aware: catalog sensors resolve by metadataId; overlay parts
   // may derive controls from the component instance (resolver seam).
   const comp = useSimulatorStore
@@ -116,7 +117,7 @@ export const SensorControlPanel: React.FC<SensorControlPanelProps> = ({
           className="sensor-trigger-button"
           onClick={() => handleButton(ctrl.key)}
         >
-          {ctrl.label}
+          {panelText(ctrl.label, i18n.language)}
         </button>
       );
     }
@@ -133,7 +134,7 @@ export const SensorControlPanel: React.FC<SensorControlPanelProps> = ({
       return (
         <div key={sc.key} className="sensor-control-row">
           <label className="sensor-control-label-wide" htmlFor={id}>
-            {sc.label}
+            {panelText(sc.label, i18n.language)}
           </label>
           <input
             id={id}
@@ -151,7 +152,7 @@ export const SensorControlPanel: React.FC<SensorControlPanelProps> = ({
       return (
         <div key={sc.key} className="sensor-control-row">
           <label className="sensor-control-label-wide" htmlFor={id}>
-            {sc.label}
+            {panelText(sc.label, i18n.language)}
           </label>
           <select
             id={id}
@@ -161,7 +162,7 @@ export const SensorControlPanel: React.FC<SensorControlPanelProps> = ({
           >
             {input.options.map((o) => (
               <option key={o.value} value={String(o.value)}>
-                {o.label}
+                {panelText(o.label, i18n.language)}
               </option>
             ))}
           </select>
@@ -178,7 +179,7 @@ export const SensorControlPanel: React.FC<SensorControlPanelProps> = ({
     return (
       <div key={sc.key} className="sensor-control-row">
         <span className={isAxisKey ? 'sensor-control-label' : 'sensor-control-label-wide'}>
-          {isAxisKey ? sc.label : sc.label}
+          {panelText(sc.label, i18n.language)}
         </span>
         <input
           type="range"
@@ -234,7 +235,7 @@ export const SensorControlPanel: React.FC<SensorControlPanelProps> = ({
       onPointerDown={(e) => e.stopPropagation()}
     >
       <div className="sensor-panel-header">
-        <span className="sensor-panel-title">{sensorName || def.title}</span>
+        <span className="sensor-panel-title">{partName(metadataId, sensorName || def.title, i18n.language)}</span>
         <button className="sensor-panel-close" onClick={onClose} title={t('editor.sensorPanel.close')}>
           ×
         </button>

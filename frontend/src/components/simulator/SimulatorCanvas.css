@@ -379,6 +379,43 @@
   background: rgba(255, 255, 255, 0.35);
 }
 
+/* 3ENG.s: magnetic pins */
+.snap-pin {
+  position: absolute;
+  width: 0;
+  height: 0;
+  z-index: 10000;
+  pointer-events: none;
+}
+
+.snap-pin::before {
+  content: '';
+  position: absolute;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgb(0, 255, 100);
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: rgba(0, 255, 100, 0.35);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.45);
+}
+
+.pin-name-label {
+  position: absolute;
+  transform-origin: 50% 100%;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(10, 14, 28, 0.94);
+  color: #fff;
+  font: 600 12px/1.5 ui-monospace, Consolas, monospace;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 1;
+  direction: ltr;
+}
+
 /* ── Mobile-friendly adjustments ────────────────── */
 @media (max-width: 768px) {
   .canvas-header {

@@ -5,10 +5,10 @@
  * reports sign-in / quota answers back to the parent page. */
 (function () {
   var ALLOWED = ["https://www.3engs.com", "https://3engs.com", "http://localhost:8080", "http://127.0.0.1:8080"];
-  var token = null, parentOrigin = null, waiters = [];
+  var token = null, guest = false, parentOrigin = null, waiters = [];
   // API calls made before the parent sends the token wait for it (max 8 s)
   function whenToken() {
-    if (token) return Promise.resolve();
+    if (token || guest) return Promise.resolve();
     return new Promise(function (res) { waiters.push(res); setTimeout(res, 8000); });
   }
   if (window.top === window) { // opened directly — send people to the site page
@@ -19,6 +19,8 @@
   window.addEventListener("message", function (ev) {
     if (ALLOWED.indexOf(ev.origin) < 0 || !ev.data || typeof ev.data !== "object") return;
     parentOrigin = ev.origin;
+    // Visitor without an account: the server serves ready builds only.
+    if (ev.data.type === "3engs:guest") { guest = true; var g = waiters; waiters = []; g.forEach(function (f) { f(); }); return; }
     if (ev.data.type === "3engs:compile") { clickCompile(0); return; }
     if (ev.data.type === "3engs:token") { token = ev.data.token || null; if (token) { var w = waiters; waiters = []; w.forEach(function (f) { f(); }); } }
   });
@@ -55,12 +57,18 @@
   var _fetch = window.fetch;
   window.fetch = function (input, init) {
     var url = typeof input === "string" ? input : (input && input.url) || "", self = this;
-    if (isApi(url) && !token) return whenToken().then(function () { return token ? window.fetch.call(self, input, init) : _fetch.call(self, input, init); });
+    if (isApi(url) && !token && !guest) return whenToken().then(function () { return token || guest ? window.fetch.call(self, input, init) : _fetch.call(self, input, init); });
     if (token && isApi(url)) {
       init = init || {};
       var h = new Headers(init.headers || (typeof input !== "string" && input.headers) || {});
       if (!h.has("Authorization")) h.set("Authorization", "Bearer " + token);
       init.headers = h;
+    }
+    if (guest && !token && isApi(url)) {
+      init = init || {};
+      var gh = new Headers(init.headers || (typeof input !== "string" && input.headers) || {});
+      gh.set("X-3engs-Guest", "1");
+      init.headers = gh;
     }
     return _fetch.call(this, input, init).then(function (r) {
       if (isApi(url) && url.indexOf("/api/compile/status/") >= 0) r.clone().text().then(function (t) { watchStatus(url, t); });
@@ -74,8 +82,9 @@
   XMLHttpRequest.prototype.open = function (m, url) { this.__api = isApi(url); this.__url = url; return _open.apply(this, arguments); };
   XMLHttpRequest.prototype.send = function () {
     var x = this, args = arguments;
-    if (x.__api && !token && !x.__waited) { x.__waited = true; whenToken().then(function () { x.send.apply(x, args); }); return; }
+    if (x.__api && !token && !guest && !x.__waited) { x.__waited = true; whenToken().then(function () { x.send.apply(x, args); }); return; }
     if (x.__api) {
+      if (guest && !token) { try { x.setRequestHeader("X-3engs-Guest", "1"); } catch (e) {} }
       if (token) { try { x.setRequestHeader("Authorization", "Bearer " + token); } catch (e) {} }
       x.addEventListener("load", function () {
         try { report(x.status, x.responseText, x.getResponseHeader("X-3engs-Quota")); } catch (e) {}

@@ -8,7 +8,7 @@
  * so the *screen-space* tap area stays at least ~40px regardless of zoom level.
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useIsCoarsePointer } from '../../utils/useTouchDevice';
 import { rotatePinLocal } from '../../utils/pinPositionCalculator';
 import { readPinInfo } from '../../utils/readPinInfo';
@@ -26,6 +26,12 @@ const TOUCH_MIN_SCREEN_PX = 44;
  */
 const PIN_WORLD_MAX = 28;
 
+/** Desktop hit area limits, in world pixels (header pitch is 9.6). */
+const PIN_HIT_MIN = 9.6;
+const PIN_HIT_MAX = 24;
+/** Above this many pins (breadboards) the dots stay hidden until wiring. */
+const DENSE_PINS = 100;
+
 interface PinInfo {
   name: string;
   x: number; // CSS pixels
@@ -38,6 +44,14 @@ interface PinOverlayProps {
   componentX: number;
   componentY: number;
   onPinClick: (componentId: string, pinName: string, x: number, y: number) => void;
+  /** 3ENG.s: left button pressed on a pin — starts a wire that can be dragged. */
+  onPinDown?: (
+    componentId: string,
+    pinName: string,
+    x: number,
+    y: number,
+    e: React.MouseEvent,
+  ) => void;
   showPins: boolean;
   /** Extra offset to compensate for wrapper padding (4) + border (2) = 6 on each side. Default 6/6 for component wrappers. Pass 0 when the element has no wrapper (e.g. boards rendered without DynamicComponent). */
   wrapperOffsetX?: number;
@@ -66,6 +80,7 @@ export const PinOverlay: React.FC<PinOverlayProps> = ({
   componentX,
   componentY,
   onPinClick,
+  onPinDown,
   showPins,
   wrapperOffsetX = 6,
   wrapperOffsetY = 6,
@@ -77,6 +92,20 @@ export const PinOverlay: React.FC<PinOverlayProps> = ({
   const [pins, setPins] = useState<PinInfo[]>([]);
   const [wrapperBox, setWrapperBox] = useState<{ w: number; h: number } | null>(null);
   const isCoarse = useIsCoarsePointer();
+  const labelRef = useRef<HTMLDivElement | null>(null);
+  // Hit area as big as the gap between neighbouring pins allows: a LED leg is
+  // easy to catch, and header pins never overlap the one next to them.
+  const pitch = useMemo(() => {
+    if (pins.length > DENSE_PINS) return PIN_HIT_MIN;
+    let min = PIN_HIT_MAX;
+    for (let i = 0; i < pins.length; i++)
+      for (let j = i + 1; j < pins.length; j++) {
+        // Chebyshev: the hit areas are squares.
+        const d = Math.max(Math.abs(pins[i].x - pins[j].x), Math.abs(pins[i].y - pins[j].y));
+        if (d > 0.5 && d < min) min = d;
+      }
+    return Math.max(PIN_HIT_MIN, min);
+  }, [pins]);
 
   useEffect(() => {
     let raf = 0;
@@ -124,15 +153,14 @@ export const PinOverlay: React.FC<PinOverlayProps> = ({
   // zoom levels can't produce gigantic overlays. On desktop, keep PIN_VISUAL.
   const pinSize = isCoarse
     ? Math.min(PIN_WORLD_MAX, Math.max(PIN_VISUAL, TOUCH_MIN_SCREEN_PX / zoom))
-    : PIN_VISUAL;
+    : pitch;
+  const dense = pins.length > DENSE_PINS;
   const pinHalf = pinSize / 2;
 
-  // On hover, squares stay invisible and only the ONE under the cursor lights
-  // up (its own onMouseEnter paints it) — no wall of blue on any component.
-  // While a wire is in progress every square paints: they're all valid targets.
-  const subtle = !wiring;
-  const baseBackground = subtle ? 'transparent' : 'rgba(0, 200, 255, 0.8)';
-  const baseBorder = subtle ? '1.5px solid transparent' : '1.5px solid white';
+  // Hovering a part shows where its pins are (small dots); while a wire is in
+  // progress every pin is a valid target, so the dots are brighter.
+  const dot = wiring ? (dense ? 5 : 8) : dense ? 0 : 6;
+  const dotColor = wiring ? 'rgba(0, 200, 255, 0.9)' : 'rgba(0, 200, 255, 0.55)';
   // Some elements expose one pad under two names at the same coordinates
   // (a XIAO's "D8" and its GPIO "7", a DevKit's "TX" and "16"). Only the
   // top-most square is hoverable, so its tooltip carries every name of that
@@ -189,6 +217,16 @@ export const PinOverlay: React.FC<PinOverlayProps> = ({
               // Without this, press-and-drag on a pin square bubbles to the
               // canvas and pans it — a pin press must never move the canvas.
               e.stopPropagation();
+              if (e.button !== 0) return;
+              // Keeps a drag from selecting text on the page.
+              e.preventDefault();
+              onPinDown?.(
+                componentId,
+                pin.name,
+                componentX + wrapperOffsetX + pinX,
+                componentY + wrapperOffsetY + pinY,
+                e,
+              );
             }}
             onClick={(e) => {
               e.stopPropagation();
@@ -215,28 +253,52 @@ export const PinOverlay: React.FC<PinOverlayProps> = ({
               top: `${pinY - pinHalf}px`,
               width: `${pinSize}px`,
               height: `${pinSize}px`,
-              borderRadius: '3px',
-              backgroundColor: baseBackground,
-              border: baseBorder,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
               cursor: 'crosshair',
               pointerEvents: 'all',
-              transition: 'all 0.15s',
               touchAction: 'none',
             }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = 'rgba(0, 255, 100, 1)';
-              e.currentTarget.style.border = '1.5px solid white';
-              e.currentTarget.style.transform = 'scale(1.4)';
+              const d = e.currentTarget.firstElementChild as HTMLElement;
+              d.style.width = d.style.height = '11px';
+              d.style.backgroundColor = 'rgb(0, 255, 100)';
+              const label = labelRef.current;
+              if (label && !wiring) {
+                label.textContent = titleFor(pin);
+                label.style.left = `${pinX}px`;
+                label.style.top = `${pinY - 10}px`;
+                label.style.display = 'block';
+              }
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = baseBackground;
-              e.currentTarget.style.border = baseBorder;
-              e.currentTarget.style.transform = 'scale(1)';
+              const d = e.currentTarget.firstElementChild as HTMLElement;
+              d.style.width = d.style.height = `${dot}px`;
+              d.style.backgroundColor = dotColor;
+              if (labelRef.current) labelRef.current.style.display = 'none';
             }}
-            title={titleFor(pin)}
-          />
+            aria-label={titleFor(pin)}
+          >
+            <span
+              style={{
+                width: `${dot}px`,
+                height: `${dot}px`,
+                borderRadius: '50%',
+                backgroundColor: dotColor,
+                boxShadow: dot ? '0 0 0 1px rgba(255, 255, 255, 0.7)' : undefined,
+                pointerEvents: 'none',
+                flex: 'none',
+              }}
+            />
+          </div>
         );
       })}
+      <div
+        ref={labelRef}
+        className="pin-name-label"
+        style={{ display: 'none', transform: `translate(-50%, -100%) scale(${1 / zoom})` }}
+      />
     </div>
   );
 };

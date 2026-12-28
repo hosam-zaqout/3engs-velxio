@@ -41,6 +41,7 @@
  *     { type: 'error',         data: { message: string } }
  */
 
+import { SerialNoiseFilter } from './serialNoiseFilter';
 import type { BoardKind } from '../types/board';
 import type { SerialLink } from '../store/serialWire';
 import { MicroPythonSession, type MpyProgram } from './micropythonSession';
@@ -323,6 +324,15 @@ export class Esp32Bridge {
   onBusBlob: ((owner: string, name: string, offset: number, data: Uint8Array, blobId?: string) => void) | null =
     null;
   onConnected: (() => void) | null = null;
+  /**
+   * 3ENG.s: parts holding a level (a switch, an analog sensor) say it again on
+   * every start: what they sent before the worker was up went nowhere.
+   */
+  readonly startListeners = new Set<() => void>();
+
+  private readonly serialNoise = new SerialNoiseFilter((text) => {
+    for (const ch of text) this.onSerialData?.(ch, 0);
+  });
   onDisconnected: (() => void) | null = null;
   onError: ((msg: string) => void) | null = null;
   onSystemEvent: ((event: string, data: Record<string, unknown>) => void) | null = null;
@@ -533,6 +543,8 @@ export class Esp32Bridge {
           if (this._mpySession) {
             shown = this._mpySession.feed(text);
           }
+          // 3ENG.s: the emulated Wi-Fi's own clock warning is not the sketch's.
+          if (!uart) shown = this.serialNoise.feed(shown);
           if (this.onSerialData) {
             for (const ch of shown) this.onSerialData(ch, uart);
           }
@@ -710,6 +722,7 @@ export class Esp32Bridge {
               componentId: msg.data.component_id ? String(msg.data.component_id) : undefined,
             });
           }
+          if (evt === 'booted') for (const cb of [...this.startListeners]) cb();
           this.onSystemEvent?.(evt, msg.data);
           break;
         }

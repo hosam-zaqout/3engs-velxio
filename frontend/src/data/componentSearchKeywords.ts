@@ -12,6 +12,23 @@
  * ("temperatura" is searched as "temperature").
  */
 
+import { SENSOR_MODULES } from './sensorModules';
+
+/** 3ENG.s: Arabic words for the common parts, so "رطوبة" or "محرك" finds them. */
+const ARABIC: Record<string, string> = {
+  led: 'ليد ضوء لمبة', 'rgb-led': 'ليد ملون الوان', resistor: 'مقاومة', capacitor: 'مكثف مواسع', potentiometer: 'مقاومة متغيرة',
+  pushbutton: 'زر ضاغط كبسة', 'pushbutton-6mm': 'زر ضاغط كبسة', 'slide-switch': 'مفتاح', buzzer: 'طنان جرس صوت', servo: 'محرك سيرفو',
+  'stepper-motor': 'محرك خطوي', 'motor-driver-l293d': 'محرك قيادة', relay: 'ريليه مرحل', breadboard: 'لوحة تجارب', 'breadboard-mini': 'لوحة تجارب',
+  dht22: 'حرارة رطوبة حساس', bmp280: 'ضغط حرارة حساس', 'hc-sr04': 'مسافة التراسونيك حساس', 'pir-motion-sensor': 'حركة حساس',
+  'gas-sensor': 'غاز دخان حساس', 'flame-sensor': 'لهب حريق نار حساس', 'photoresistor-sensor': 'ضوء حساس', 'ntc-temperature-sensor': 'حرارة حساس',
+  'big-sound-sensor': 'صوت حساس', 'small-sound-sensor': 'صوت حساس', 'heart-beat-sensor': 'نبض قلب حساس', 'tilt-switch': 'ميل حساس',
+  mpu6050: 'تسارع دوران جيروسكوب حساس', hx711: 'وزن ميزان حساس', lcd1602: 'شاشة', lcd2004: 'شاشة', 'lcd1602-i2c': 'شاشة', 'lcd2004-i2c': 'شاشة',
+  ssd1306: 'شاشة', 'ssd1306-i2c-4pin': 'شاشة', ili9341: 'شاشة ملونة', '7segment': 'شاشة ارقام', 'membrane-keypad': 'لوحة مفاتيح ارقام',
+  'microsd-card': 'بطاقة ذاكرة', 'analog-joystick': 'عصا تحكم', ds1307: 'ساعة وقت', ds3231: 'ساعة وقت', 'gps-neo6m': 'موقع جي بي اس',
+  'battery-9v': 'بطارية', 'battery-aa': 'بطارية', diode: 'دايود', neopixel: 'ليد ملون', 'ir-receiver': 'ريموت مستقبل', 'ir-remote': 'ريموت',
+};
+const MODULE_WORDS: Record<string, string> = Object.fromEntries(SENSOR_MODULES.map((m) => [m.id, m.keywords]));
+
 const KEYWORDS: Record<string, string> = {
   // ── Boards (also the boards row of the picker) ──────────────────────────
   'arduino-uno': 'board microcontroller atmega328p avr uno r3',
@@ -152,7 +169,7 @@ const KEYWORDS: Record<string, string> = {
 /** Keys use the registry's bare id ("led"), not the element tag ("wokwi-led"). */
 export function componentSearchKeywords(id: string): string {
   const bare = id.replace(/^(wokwi|velxio)-/, '');
-  return KEYWORDS[bare] ?? '';
+  return [KEYWORDS[bare], ARABIC[bare], MODULE_WORDS[bare]].filter(Boolean).join(' ');
 }
 
 /**

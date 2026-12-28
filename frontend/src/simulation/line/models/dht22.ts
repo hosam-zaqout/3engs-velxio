@@ -68,6 +68,13 @@ export function dht22Payload(temperatureC: number, humidityPct: number): Uint8Ar
   return new Uint8Array([h_H, h_L, t_H, t_L, chk]);
 }
 
+/** 3ENG.s: the DHT11 payload (whole degrees and percent), as esp32_dht22.dht11_payload sends it. */
+export function dht11Payload(temperatureC: number, humidityPct: number): Uint8Array {
+  const h = Math.max(0, Math.min(100, Math.round(humidityPct)));
+  const t = Math.max(0, Math.min(127, Math.round(temperatureC)));
+  return new Uint8Array([h, 0, t, 0, (h + t) & 0xff]);
+}
+
 /**
  * The response waveform on DATA, starting {@link DHT22_RESPONSE_START_US} after the
  * MCU's release.
@@ -108,7 +115,8 @@ export function dht22Frame(
   return { pin, edges, releaseAtCycle: t + us(50) };
 }
 
-registerLineModel('dht22', (rec) => {
+// The DHT11 speaks the same line protocol with another payload.
+for (const [type, payload] of [['dht22', dht22Payload], ['dht11', dht11Payload]] as const) registerLineModel(type, (rec) => {
   const pin = rec.pin;
   let temperatureC = numberField(rec.temperature, DHT22_DEFAULT_TEMPERATURE_C);
   let humidityPct = numberField(rec.humidity, DHT22_DEFAULT_HUMIDITY_PCT);
@@ -129,7 +137,7 @@ registerLineModel('dht22', (rec) => {
       }
       if (!releasedLow(e) || !wasLow) return null;
       wasLow = false;
-      const frame = dht22Frame(pin, now, dht22Payload(temperatureC, humidityPct), clock.us);
+      const frame = dht22Frame(pin, now, payload(temperatureC, humidityPct), clock.us);
       busyUntil = frame.releaseAtCycle ?? frame.edges[frame.edges.length - 1].atCycle;
       return frame;
     },

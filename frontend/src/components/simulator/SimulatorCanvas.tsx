@@ -50,6 +50,7 @@ import { PartErrorBoundary } from './PartErrorBoundary';
 import { calculatePinPosition } from '../../utils/pinPositionCalculator';
 import { isBoardComponent, boardPinToNumber } from '../../utils/boardPinMapping';
 import { isBreadboard } from '../../utils/breadboardNets';
+import { collectMagnetPins, nearestMagnetPin, type MagnetPin } from '../../utils/wireMagnet';
 import { pickDropSlot } from '../../utils/dropSlot';
 import { registerEditorCommand } from '../../lib/editorCommands';
 import {
@@ -232,7 +233,6 @@ export const SimulatorCanvas = ({ headerSlot }: SimulatorCanvasProps = {}) => {
 
   // Wire management from store
   const startWireCreation = useSimulatorStore((s) => s.startWireCreation);
-  const updateWireInProgress = useSimulatorStore((s) => s.updateWireInProgress);
   const addWireWaypoint = useSimulatorStore((s) => s.addWireWaypoint);
   const splitWireWithJunction = useSimulatorStore((s) => s.splitWireWithJunction);
 
@@ -714,6 +714,48 @@ export const SimulatorCanvas = ({ headerSlot }: SimulatorCanvasProps = {}) => {
     };
   }, []);
 
+  // ── 3ENG.s: magnetic pins + press-and-drag wiring ─────────────────────
+  const [snapPin, setSnapPin] = useState<MagnetPin | null>(null);
+  const magnetPinsRef = useRef<MagnetPin[] | null>(null);
+  /** Where a wire was pressed out of a pin; null once that press is over. */
+  const wireDragRef = useRef<{ x: number; y: number } | null>(null);
+  const suppressPinClickRef = useRef(false);
+  const suppressCanvasClickRef = useRef(false);
+  useEffect(() => {
+    if (wireInProgress) return;
+    magnetPinsRef.current = null;
+    setSnapPin(null);
+  }, [wireInProgress]);
+
+  /** The pin that catches the free end of the current wire at this point. */
+  const magnetAt = useCallback(
+    (clientX: number, clientY: number): MagnetPin | null => {
+      const { wireInProgress: wip, components, boards } = useSimulatorStore.getState();
+      if (!wip) return null;
+      magnetPinsRef.current ??= collectMagnetPins(components, boards);
+      const world = toWorld(clientX, clientY);
+      return nearestMagnetPin(
+        magnetPinsRef.current,
+        world.x,
+        world.y,
+        zoomRef.current,
+        wip.startEndpoint,
+      );
+    },
+    [toWorld],
+  );
+
+  /** Move the free end of the wire, letting a nearby pin catch it. */
+  const moveWireEnd = useCallback(
+    (clientX: number, clientY: number) => {
+      const pin = magnetAt(clientX, clientY);
+      const at = pin ?? toWorld(clientX, clientY);
+      setSnapPin(pin);
+      useSimulatorStore.getState().updateWireInProgress(at.x, at.y);
+    },
+    [magnetAt, toWorld],
+  );
+
   // Initialize simulator on mount
   useEffect(() => {
     initSimulator();
@@ -882,8 +924,7 @@ export const SimulatorCanvas = ({ headerSlot }: SimulatorCanvasProps = {}) => {
 
       // ── 3. Wire in progress → track for waypoint, update preview ──
       if (wireInProgressRef.current) {
-        const world = toWorld(touch.clientX, touch.clientY);
-        useSimulatorStore.getState().updateWireInProgress(world.x, world.y);
+        moveWireEnd(touch.clientX, touch.clientY);
         // Don't start pan/drag — let touchmove update wire preview, touchend add waypoint
         return;
       }
@@ -1076,8 +1117,7 @@ export const SimulatorCanvas = ({ headerSlot }: SimulatorCanvasProps = {}) => {
         !isPanningRef.current &&
         !touchDraggedComponentIdRef.current
       ) {
-        const world = toWorld(touch.clientX, touch.clientY);
-        useSimulatorStore.getState().updateWireInProgress(world.x, world.y);
+        moveWireEnd(touch.clientX, touch.clientY);
         return;
       }
 
@@ -1336,6 +1376,10 @@ export const SimulatorCanvas = ({ headerSlot }: SimulatorCanvasProps = {}) => {
             const world = toWorld(changed.clientX, changed.clientY);
             useSimulatorStore.getState().addWireWaypoint(world.x, world.y);
           }
+        } else {
+          // Finger dragged the wire end onto a pin: connect there.
+          const pin = magnetAt(changed.clientX, changed.clientY);
+          if (pin) handlePinClickRef.current(pin.componentId, pin.pinName, pin.x, pin.y);
         }
         return;
       }
@@ -1830,6 +1874,8 @@ export const SimulatorCanvas = ({ headerSlot }: SimulatorCanvasProps = {}) => {
     }
 
     e.stopPropagation();
+    // Drawing a wire, or starting one: the part stays where it is.
+    if (wireInProgress || pressStartsWire(componentId, e)) return;
     const component = components.find((c) => c.id === componentId);
     if (!component) return;
 
@@ -1958,8 +2004,7 @@ export const SimulatorCanvas = ({ headerSlot }: SimulatorCanvasProps = {}) => {
 
     // Handle wire creation preview
     if (wireInProgress) {
-      const world = toWorld(e.clientX, e.clientY);
-      updateWireInProgress(world.x, world.y);
+      moveWireEnd(e.clientX, e.clientY);
       return;
     }
 
@@ -2431,6 +2476,15 @@ export const SimulatorCanvas = ({ headerSlot }: SimulatorCanvasProps = {}) => {
   const handlePinClick = (componentId: string, pinName: string, x: number, y: number) => {
     // No making connections while the simulation runs — interact-only.
     if (interactionRunningRef.current) return;
+    // The pin the wire starts from, clicked again: changed your mind.
+    if (
+      wireInProgress &&
+      wireInProgress.startEndpoint.componentId === componentId &&
+      wireInProgress.startEndpoint.pinName === pinName
+    ) {
+      cancelWireCreation();
+      return;
+    }
     // Close property dialog when starting wire creation
     if (showPropertyDialog) {
       setShowPropertyDialog(false);
@@ -2507,6 +2561,115 @@ export const SimulatorCanvas = ({ headerSlot }: SimulatorCanvasProps = {}) => {
       startWireCreation({ componentId, pinName, x, y }, color);
     }
   };
+
+  const handlePinClickRef = useRef(handlePinClick);
+  handlePinClickRef.current = handlePinClick;
+
+  /** Pressing a pin starts the wire at once, so it can be dragged to the next pin. */
+  const handlePinDown = (
+    componentId: string,
+    pinName: string,
+    x: number,
+    y: number,
+    e: React.MouseEvent,
+  ) => {
+    suppressPinClickRef.current = false;
+    if (interactionRunningRef.current || wireInProgress) return;
+    handlePinClick(componentId, pinName, x, y);
+    // The click that ends this same press must not finish the wire on its own pin.
+    suppressPinClickRef.current = true;
+    wireDragRef.current = { x: e.clientX, y: e.clientY };
+  };
+
+  /**
+   * A press on a part or board, right on one of its pins, starts a wire even if
+   * the pin dots have not appeared yet (they need the pointer to rest there).
+   */
+  const pressStartsWire = (id: string, e: React.MouseEvent): boolean => {
+    if (e.button !== 0 || interactionRunningRef.current || wireInProgress) return false;
+    const world = toWorld(e.clientX, e.clientY);
+    const pin = collectMagnetPins(
+      componentsRef.current.filter((c) => c.id === id && !isBreadboard(c.metadataId)),
+      useSimulatorStore.getState().boards.filter((b) => b.id === id),
+    ).find((p) => Math.max(Math.abs(p.x - world.x), Math.abs(p.y - world.y)) <= 5);
+    if (!pin) return false;
+    e.preventDefault();
+    e.stopPropagation();
+    handlePinDown(pin.componentId, pin.pinName, pin.x, pin.y, e);
+    // This press never reached a pin dot, so its click lands on the canvas.
+    suppressPinClickRef.current = false;
+    window.addEventListener(
+      'mouseup',
+      () => {
+        suppressCanvasClickRef.current = true;
+        setTimeout(() => {
+          suppressCanvasClickRef.current = false;
+        }, 0);
+      },
+      { capture: true, once: true },
+    );
+    return true;
+  };
+
+  const handleOverlayPinClick = (componentId: string, pinName: string, x: number, y: number) => {
+    if (suppressPinClickRef.current || suppressCanvasClickRef.current) {
+      suppressPinClickRef.current = false;
+      return;
+    }
+    handlePinClick(componentId, pinName, x, y);
+  };
+
+  /** Join the wire being drawn to the wire under this point, through a junction. */
+  const joinWireAt = (clientX: number, clientY: number): boolean => {
+    const wip = useSimulatorStore.getState().wireInProgress;
+    if (!wip) return false;
+    const world = toWorld(clientX, clientY);
+    const threshold = 8 / zoomRef.current;
+    // Wires touching the pin this wire started from are excluded — a click
+    // near your own origin means "place a waypoint", never "tap the wire I
+    // am leaving".
+    const { componentId: startId, pinName: startPin } = wip.startEndpoint;
+    const candidates = wiresRef.current.filter(
+      (w) =>
+        !(w.start.componentId === startId && w.start.pinName === startPin) &&
+        !(w.end.componentId === startId && w.end.pinName === startPin),
+    );
+    const target = findWireNearPoint(candidates, world.x, world.y, threshold);
+    // A null node id means the point is the wire's own endpoint (a degenerate
+    // zero-length split).
+    return (
+      !!target &&
+      !!splitWireWithJunction(target.id, world.x, world.y, threshold, {
+        finishWireInProgress: true,
+      })
+    );
+  };
+  const joinWireAtRef = useRef(joinWireAt);
+  joinWireAtRef.current = joinWireAt;
+
+  // Releasing a dragged wire connects it to the pin (or wire) under the
+  // pointer. Released in empty space, the wire stays in hand and the old
+  // click-by-click way carries on. On window: the release can land anywhere.
+  useEffect(() => {
+    const onUp = (e: MouseEvent) => {
+      const from = wireDragRef.current;
+      if (!from || e.button !== 0) return;
+      wireDragRef.current = null;
+      if (Math.hypot(e.clientX - from.x, e.clientY - from.y) < 6) return;
+      suppressPinClickRef.current = false;
+      // The browser still sends a click for this press; it must not add a bend.
+      suppressCanvasClickRef.current = true;
+      setTimeout(() => {
+        suppressCanvasClickRef.current = false;
+      }, 0);
+      if (!wireInProgressRef.current) return;
+      const pin = magnetAt(e.clientX, e.clientY);
+      if (pin) handlePinClickRef.current(pin.componentId, pin.pinName, pin.x, pin.y);
+      else joinWireAtRef.current(e.clientX, e.clientY);
+    };
+    window.addEventListener('mouseup', onUp, true);
+    return () => window.removeEventListener('mouseup', onUp, true);
+  }, [magnetAt]);
 
   // Keyboard handlers for wires
   useEffect(() => {
@@ -2744,7 +2907,8 @@ export const SimulatorCanvas = ({ headerSlot }: SimulatorCanvasProps = {}) => {
                 componentId={component.id}
                 componentX={component.x}
                 componentY={component.y}
-                onPinClick={handlePinClick}
+                onPinClick={handleOverlayPinClick}
+                onPinDown={handlePinDown}
                 showPins={showPinsForComponent}
                 zoom={zoom}
                 wrapperOffsetX={0}
@@ -2890,7 +3054,8 @@ export const SimulatorCanvas = ({ headerSlot }: SimulatorCanvasProps = {}) => {
                 componentId={component.id}
                 componentX={component.x}
                 componentY={component.y}
-                onPinClick={handlePinClick}
+                onPinClick={handleOverlayPinClick}
+                onPinDown={handlePinDown}
                 showPins={showPinsForComponent}
                 zoom={zoom}
                 rotation={Number(component.properties?.rotation) || 0}
@@ -3302,36 +3467,24 @@ export const SimulatorCanvas = ({ headerSlot }: SimulatorCanvasProps = {}) => {
             }
           }}
           onClick={(e) => {
+            if (suppressCanvasClickRef.current) {
+              suppressCanvasClickRef.current = false;
+              return;
+            }
             if (wireInProgress) {
-              const world = toWorld(e.clientX, e.clientY);
-              const threshold = 8 / zoomRef.current;
+              // Close enough to a pin counts as the pin.
+              const pin = magnetAt(e.clientX, e.clientY);
+              if (pin) {
+                handlePinClick(pin.componentId, pin.pinName, pin.x, pin.y);
+                return;
+              }
               // Dropping the wire END onto another wire joins the two through a
               // junction node: the wire underneath is split at the click and
               // all three legs meet on the node's single pin. This is what lets
               // a shared rail be ONE wire with taps instead of a star of wires
               // back to the board.
-              //
-              // Wires touching the pin this wire started from are excluded — a
-              // click near your own origin means "place a waypoint", never
-              // "tap the wire I am leaving".
-              const startId = wireInProgress.startEndpoint.componentId;
-              const startPin = wireInProgress.startEndpoint.pinName;
-              const candidates = wiresRef.current.filter(
-                (w) =>
-                  !(w.start.componentId === startId && w.start.pinName === startPin) &&
-                  !(w.end.componentId === startId && w.end.pinName === startPin),
-              );
-              const target = findWireNearPoint(candidates, world.x, world.y, threshold);
-              if (target) {
-                const nodeId = splitWireWithJunction(
-                  target.id, world.x, world.y, threshold,
-                  { finishWireInProgress: true },
-                );
-                // A null result means the click landed on the wire's own
-                // endpoint (a degenerate zero-length split) — fall through and
-                // treat it as an ordinary waypoint.
-                if (nodeId) return;
-              }
+              if (joinWireAt(e.clientX, e.clientY)) return;
+              const world = toWorld(e.clientX, e.clientY);
               addWireWaypoint(world.x, world.y);
               return;
             }
@@ -3476,6 +3629,7 @@ export const SimulatorCanvas = ({ headerSlot }: SimulatorCanvasProps = {}) => {
                     setHoveredBoardId((curr) => (curr === board.id ? null : curr))
                   }
                   onMouseDown={(e) => {
+                    if (wireInProgress || pressStartsWire(board.id, e)) return;
                     setClickStartTime(Date.now());
                     setClickStartPos({ x: e.clientX, y: e.clientY });
                     const world = toWorld(e.clientX, e.clientY);
@@ -3487,7 +3641,8 @@ export const SimulatorCanvas = ({ headerSlot }: SimulatorCanvasProps = {}) => {
                     e.stopPropagation();
                     setBoardContextMenu({ boardId: board.id, x: e.clientX, y: e.clientY });
                   }}
-                  onPinClick={handlePinClick}
+                  onPinClick={handleOverlayPinClick}
+                onPinDown={handlePinDown}
                   zoom={zoom}
                 />
               );
@@ -3527,6 +3682,18 @@ export const SimulatorCanvas = ({ headerSlot }: SimulatorCanvasProps = {}) => {
               ))}
             </div>
 
+            {/* The pin the wire will connect to if released / clicked now */}
+            {wireInProgress && snapPin && (
+              <div className="snap-pin" style={{ left: snapPin.x, top: snapPin.y }}>
+                <div
+                  className="pin-name-label"
+                  style={{ transform: `translate(-50%, -100%) scale(${1 / zoom})`, top: -12 }}
+                >
+                  {snapPin.pinName}
+                </div>
+              </div>
+            )}
+
             {/* Electrical simulation overlay (voltages / warnings).
                 Voltage pills are hover-gated — see ElectricalOverlay. */}
             <ElectricalOverlay
@@ -3539,7 +3706,8 @@ export const SimulatorCanvas = ({ headerSlot }: SimulatorCanvasProps = {}) => {
           {/* Wire creation mode banner — visible on both desktop and mobile */}
           {wireInProgress && (
             <WireModeBanner
-              message="Tap a pin to connect — tap canvas for waypoints"
+              message={t(isTouchDevice ? 'editor.wiring.touch' : 'editor.wiring.mouse')}
+              cancelLabel={t('editor.wiring.cancel')}
               onCancel={() => cancelWireCreation()}
             />
           )}

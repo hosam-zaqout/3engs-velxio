@@ -19,6 +19,8 @@
  */
 
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { panelText } from '../../i18n/partNamesAr';
 import { nearestOption, type SensorProjectField } from '../../simulation/sensorControlConfig';
 
 interface SensorProjectFieldsProps {
@@ -86,7 +88,9 @@ const SensorProjectFieldRow: React.FC<{
     }
   };
 
-  const label = field.unit ? `${field.label} (${field.unit})` : field.label;
+  const { i18n } = useTranslation();
+  const text = panelText(field.label, i18n.language);
+  const label = field.unit ? `${text} (${field.unit})` : text;
   const inputId = `pid-sensor-${field.key}`;
   const store = (v: number): number | string => (asText ? String(v) : v);
 
@@ -125,7 +129,7 @@ const SensorProjectFieldRow: React.FC<{
         >
           {field.input.options.map((o) => (
             <option key={o.value} value={String(o.value)}>
-              {o.label}
+              {panelText(o.label, i18n.language)}
             </option>
           ))}
         </select>

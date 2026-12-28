@@ -14,6 +14,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createElement, act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { SENSOR_MODULES } from '../data/sensorModules';
 import { PartInspectorDialog } from '../components/simulator/PartInspectorDialog';
 import { SensorControlPanel } from '../components/simulator/SensorControlPanel';
 import { useSimulatorStore } from '../store/useSimulatorStore';
@@ -134,7 +135,10 @@ describe('sliderInput: what a slider really is', () => {
   });
 
   it('every catalogue slider is a range (no catalogue part changes its input)', () => {
-    for (const def of Object.values(SENSOR_CONTROLS)) {
+    // 3ENG.s modules do offer named positions (a switch, an RFID card).
+    const modules = new Set(SENSOR_MODULES.map((m) => m.id));
+    for (const [id, def] of Object.entries(SENSOR_CONTROLS)) {
+      if (modules.has(id)) continue;
       for (const c of def.controls) {
         if (c.type === 'slider') expect(sliderInput(c).kind, c.key).toBe('range');
       }

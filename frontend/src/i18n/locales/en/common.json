@@ -421,6 +421,7 @@
     "ctaWait": "Wait until reset"
   },
   "editor": {
+    "wiring": {"mouse": "Drag to another pin or click it. Press Esc to cancel", "touch": "Drag the wire to another pin, or tap a part", "cancel": "Cancel"},
     "share": {
       "updateFailed": "Could not update visibility — please try again.",
       "visibility": {

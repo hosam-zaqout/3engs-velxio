@@ -16,10 +16,11 @@ import React, { useEffect, useRef } from 'react';
 
 interface WireModeBannerProps {
   message: string;
+  cancelLabel: string;
   onCancel: () => void;
 }
 
-export const WireModeBanner: React.FC<WireModeBannerProps> = ({ message, onCancel }) => {
+export const WireModeBanner: React.FC<WireModeBannerProps> = ({ message, cancelLabel, onCancel }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
 
@@ -56,9 +57,9 @@ export const WireModeBanner: React.FC<WireModeBannerProps> = ({ message, onCance
 
   return (
     <div ref={containerRef} className="wire-mode-banner" style={{ touchAction: 'none' }}>
-      <span>{message}</span>
+      <span dir="auto">{message}</span>
       <button ref={buttonRef} type="button" onClick={onCancel}>
-        Cancel
+        {cancelLabel}
       </button>
     </div>
   );

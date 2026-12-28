@@ -1342,6 +1342,25 @@ const MAPPERS: Record<string, Mapper> = {
     };
   },
 
+  // ── 3ENG.s relay module (KY-019): logic input S, contacts NC / COM / NO ──
+  // S reaches the coil through a transistor on the board, so the input is a
+  // light load and trips at 2 V whatever the board's logic level is.
+  'ky-019': (comp, netLookup) => {
+    const s = netLookup('S');
+    const com = netLookup('COM');
+    const no = netLookup('NO');
+    const nc = netLookup('NC');
+    if (!s || !com || (!no && !nc)) return null;
+    const gnd = netLookup('GND') ?? '0';
+    const cards = [`R_${comp.id}_in ${s} ${gnd} 10k`];
+    if (no) cards.push(`S_${comp.id}_no ${com} ${no} ${s} ${gnd} RELAY_MODULE_SW`);
+    if (nc) {
+      cards.push(`B_${comp.id}_inv ${comp.id}_inv 0 V = 4 - (V(${s}) - V(${gnd}))`);
+      cards.push(`S_${comp.id}_nc ${com} ${nc} ${comp.id}_inv 0 RELAY_MODULE_SW`);
+    }
+    return { cards, modelsUsed: new Set(['.model RELAY_MODULE_SW SW(Vt=2 Vh=0.4 Ron=0.05 Roff=1G)']) };
+  },
+
   // ── KS2E-M-DC5 relay (DPDT, 8-pin) ───────────────────────────────────────
   // One coil between COIL1 and COIL2 and two change-over poles: P1 to NO1 /
   // NC1 and P2 to NO2 / NC2, switched together. Same coil and switch model as

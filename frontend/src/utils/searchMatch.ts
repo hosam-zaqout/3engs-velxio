@@ -39,9 +39,15 @@ export function normalizeSearchText(text: string): string {
     .toLowerCase()
     .normalize('NFD')
     .replace(COMBINING_MARKS, '')
+    // 3ENG.s: Arabic. Vowel signs and hamza marks go, and the usual spelling
+    // variants (ة/ه, ى/ي, the article ال) fold together on both sides.
+    .replace(/[\u064b-\u0655\u0640]/g, '')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/(^|[^\u0621-\u064a])ال(?=[\u0621-\u064a]{3})/g, '$1')
     .replace(/µ/g, 'u')
     .replace(/[ωΩ]/g, 'ohm')
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/[^a-z0-9\u0621-\u064a]+/g, ' ')
     .trim();
 }
 

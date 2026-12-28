@@ -4714,6 +4714,422 @@
         "motion",
         "sensor"
       ]
+    },
+    {
+      "id": "rfid-rc522",
+      "tagName": "velxio-mod-rfid-rc522",
+      "name": "RFID RC522 Reader",
+      "category": "communication",
+      "description": "13.56 MHz RFID reader (MFRC522, SPI) with four virtual MIFARE cards. Click it while running to put a card on it.",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 8,
+      "tags": [
+        "module",
+        "rfid-rc522",
+        "rfid-rc522"
+      ]
+    },
+    {
+      "id": "dht11",
+      "tagName": "velxio-mod-dht11",
+      "name": "DHT11 Temperature & Humidity (KY-015)",
+      "category": "sensors",
+      "description": "DHT11 temperature and humidity module. Works with the DHT sensor library (type DHT11).",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 3,
+      "tags": [
+        "module",
+        "dht11",
+        "dht11"
+      ]
+    },
+    {
+      "id": "ds18b20",
+      "tagName": "velxio-mod-ds18b20",
+      "name": "DS18B20 Temperature (KY-001)",
+      "category": "sensors",
+      "description": "DS18B20 1-Wire thermometer module (pull-up on board), for Arduino Uno, Nano and Mega. Works with the OneWire and DallasTemperature libraries.",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 3,
+      "tags": [
+        "module",
+        "ds18b20",
+        "ds18b20"
+      ]
+    },
+    {
+      "id": "ky-028",
+      "tagName": "velxio-mod-ky-028",
+      "name": "Digital Temperature (KY-028)",
+      "category": "sensors",
+      "description": "NTC thermistor with a comparator. AO falls as it heats up; DO goes HIGH above 35 °C.",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 4,
+      "tags": [
+        "module",
+        "ky-028",
+        "ky-028"
+      ]
+    },
+    {
+      "id": "soil-moisture",
+      "tagName": "velxio-mod-soil-moisture",
+      "name": "Soil Moisture Sensor",
+      "category": "sensors",
+      "description": "Soil moisture probe. AO falls as the soil gets wetter; DO goes LOW above 50 %.",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 4,
+      "tags": [
+        "module",
+        "soil-moisture",
+        "soil"
+      ]
+    },
+    {
+      "id": "water-level",
+      "tagName": "velxio-mod-water-level",
+      "name": "Water Level Sensor",
+      "category": "sensors",
+      "description": "Water level sensor. The analog output S rises with the water level.",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 3,
+      "tags": [
+        "module",
+        "water-level",
+        "water"
+      ]
+    },
+    {
+      "id": "rain-sensor",
+      "tagName": "velxio-mod-rain-sensor",
+      "name": "Rain Sensor",
+      "category": "sensors",
+      "description": "Rain drop sensor. AO falls as it gets wetter; DO goes LOW above 40 %.",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 4,
+      "tags": [
+        "module",
+        "rain-sensor",
+        "rain"
+      ]
+    },
+    {
+      "id": "ky-032",
+      "tagName": "velxio-mod-ky-032",
+      "name": "Obstacle Avoidance (KY-032)",
+      "category": "sensors",
+      "description": "Infrared obstacle sensor. OUT goes LOW when an obstacle is in front of it.",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 4,
+      "tags": [
+        "module",
+        "ky-032",
+        "ky-032"
+      ]
+    },
+    {
+      "id": "ky-033",
+      "tagName": "velxio-mod-ky-033",
+      "name": "Line Tracking (KY-033)",
+      "category": "sensors",
+      "description": "Line tracking sensor (TCRT5000). OUT is HIGH over a black line and LOW over a white surface.",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 3,
+      "tags": [
+        "module",
+        "ky-033",
+        "ky-033"
+      ]
+    },
+    {
+      "id": "ky-010",
+      "tagName": "velxio-mod-ky-010",
+      "name": "Photo Interrupter (KY-010)",
+      "category": "sensors",
+      "description": "Slotted photo interrupter. S is HIGH while something blocks the slot.",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 3,
+      "tags": [
+        "module",
+        "ky-010",
+        "ky-010"
+      ]
+    },
+    {
+      "id": "ky-003",
+      "tagName": "velxio-mod-ky-003",
+      "name": "Hall Magnetic Switch (KY-003)",
+      "category": "sensors",
+      "description": "Hall effect switch (A3144). S goes LOW when a magnet is near.",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 3,
+      "tags": [
+        "module",
+        "ky-003",
+        "ky-003"
+      ]
+    },
+    {
+      "id": "ky-024",
+      "tagName": "velxio-mod-ky-024",
+      "name": "Linear Hall (KY-024)",
+      "category": "sensors",
+      "description": "Linear Hall sensor. AO sits at half the supply and moves with the field; DO goes HIGH near either pole.",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 4,
+      "tags": [
+        "module",
+        "ky-024",
+        "ky-024"
+      ]
+    },
+    {
+      "id": "ky-021",
+      "tagName": "velxio-mod-ky-021",
+      "name": "Reed Switch (KY-021)",
+      "category": "sensors",
+      "description": "Reed switch module for doors and windows. S goes LOW when a magnet is near.",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 3,
+      "tags": [
+        "module",
+        "ky-021",
+        "ky-021"
+      ]
+    },
+    {
+      "id": "ttp223",
+      "tagName": "velxio-mod-ttp223",
+      "name": "Touch Sensor (TTP223)",
+      "category": "input",
+      "description": "Capacitive touch button. SIG is HIGH while it is touched: press it with the mouse.",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 3,
+      "tags": [
+        "module",
+        "ttp223",
+        "ttp223"
+      ]
+    },
+    {
+      "id": "ky-036",
+      "tagName": "velxio-mod-ky-036",
+      "name": "Metal Touch (KY-036)",
+      "category": "sensors",
+      "description": "Metal touch sensor. DO goes HIGH and AO falls while the pin is touched.",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 4,
+      "tags": [
+        "module",
+        "ky-036",
+        "ky-036"
+      ]
+    },
+    {
+      "id": "ky-004",
+      "tagName": "velxio-mod-ky-004",
+      "name": "Key Switch Module (KY-004)",
+      "category": "input",
+      "description": "Push button module with its own pull-up. S is LOW while pressed: press it with the mouse.",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 3,
+      "tags": [
+        "module",
+        "ky-004",
+        "ky-004"
+      ]
+    },
+    {
+      "id": "ky-002",
+      "tagName": "velxio-mod-ky-002",
+      "name": "Vibration Switch (KY-002)",
+      "category": "sensors",
+      "description": "Vibration switch. Shaking it gives a burst of LOW pulses on S.",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 3,
+      "tags": [
+        "module",
+        "ky-002",
+        "ky-002"
+      ]
+    },
+    {
+      "id": "ky-031",
+      "tagName": "velxio-mod-ky-031",
+      "name": "Knock Sensor (KY-031)",
+      "category": "sensors",
+      "description": "Knock sensor. Each knock gives one short LOW pulse on S.",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 3,
+      "tags": [
+        "module",
+        "ky-031",
+        "ky-031"
+      ]
+    },
+    {
+      "id": "ky-017",
+      "tagName": "velxio-mod-ky-017",
+      "name": "Mercury Tilt (KY-017)",
+      "category": "sensors",
+      "description": "Mercury tilt switch. S goes LOW when it is tilted.",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 3,
+      "tags": [
+        "module",
+        "ky-017",
+        "ky-017"
+      ]
+    },
+    {
+      "id": "ky-027",
+      "tagName": "velxio-mod-ky-027",
+      "name": "Magic Light Cup (KY-027)",
+      "category": "sensors",
+      "description": "Mercury switch with an LED: tilting makes S go LOW, and the LED lights from pin L (PWM works).",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 4,
+      "tags": [
+        "module",
+        "ky-027",
+        "ky-027"
+      ]
+    },
+    {
+      "id": "ky-008",
+      "tagName": "velxio-mod-ky-008",
+      "name": "Laser Module (KY-008)",
+      "category": "output",
+      "description": "Red laser diode module. It lights while S is HIGH.",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 3,
+      "tags": [
+        "module",
+        "ky-008",
+        "ky-008"
+      ]
+    },
+    {
+      "id": "ky-011",
+      "tagName": "velxio-mod-ky-011",
+      "name": "Two-Colour LED (KY-011)",
+      "category": "output",
+      "description": "Red and green LED in one body, common cathode. Both on gives yellow.",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 3,
+      "tags": [
+        "module",
+        "ky-011",
+        "ky-011"
+      ]
+    },
+    {
+      "id": "ky-034",
+      "tagName": "velxio-mod-ky-034",
+      "name": "Flashing LED (KY-034)",
+      "category": "output",
+      "description": "LED that cycles through seven colours by itself while S is HIGH.",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 3,
+      "tags": [
+        "module",
+        "ky-034",
+        "ky-034"
+      ]
+    },
+    {
+      "id": "traffic-light",
+      "tagName": "velxio-mod-traffic-light",
+      "name": "Traffic Light Module",
+      "category": "output",
+      "description": "Red, yellow and green LEDs with resistors on board.",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 4,
+      "tags": [
+        "module",
+        "traffic-light",
+        "traffic"
+      ]
+    },
+    {
+      "id": "ky-012",
+      "tagName": "velxio-mod-ky-012",
+      "name": "Active Buzzer (KY-012)",
+      "category": "output",
+      "description": "Active buzzer: it beeps by itself while S is HIGH, no tone() needed.",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 3,
+      "tags": [
+        "module",
+        "ky-012",
+        "ky-012"
+      ]
+    },
+    {
+      "id": "ky-019",
+      "tagName": "velxio-mod-ky-019",
+      "name": "Relay Module (KY-019)",
+      "category": "electromech",
+      "description": "1-channel relay module. S HIGH connects COM to NO; S LOW connects COM to NC.",
+      "thumbnail": "",
+      "properties": [],
+      "defaultValues": {},
+      "pinCount": 6,
+      "tags": [
+        "module",
+        "ky-019",
+        "relay"
+      ]
     }
   ]
 }

@@ -12,6 +12,7 @@
 import React, { useState, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { partName } from '../i18n/partNamesAr';
 import { ComponentRegistry } from '../services/ComponentRegistry';
 import type { ComponentMetadata, ComponentCategory } from '../types/component-metadata';
 import { ComponentInfoPanel, HOVER_DELAY, type HoverTarget, type PanelData } from './ComponentInfoPanel';
@@ -1029,6 +1030,7 @@ const CustomBadge: React.FC = () => (
 );
 
 const ComponentCard: React.FC<ComponentCardProps> = ({ component, onSelect, hoverApi }) => {
+  const { i18n } = useTranslation();
   const thumbnailRef = React.useRef<HTMLDivElement>(null);
   const cardRef = React.useRef<HTMLButtonElement>(null);
   const nearViewport = useNearViewport(cardRef);
@@ -1147,7 +1149,10 @@ const ComponentCard: React.FC<ComponentCardProps> = ({ component, onSelect, hove
         )}
       </div>
       <div className="card-content">
-        <div className="card-name">{component.name}</div>
+        <div className="card-name" dir={i18n.language?.startsWith('ar') ? 'rtl' : undefined}>{partName(component.id, component.name, i18n.language)}</div>
+        {partName(component.id, component.name, i18n.language) !== component.name && (
+          <div className="card-description" dir="ltr">{component.name}</div>
+        )}
         {component.description && <div className="card-description">{component.description}</div>}
         <div className="card-meta">
           <span className="card-category">{component.category}</span>

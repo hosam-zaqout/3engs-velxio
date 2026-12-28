@@ -281,6 +281,9 @@ export class Esp32BridgeShim {
 
   constructor(bridge: Esp32Bridge, pm: PinManager) {
     this.bridge = bridge;
+    this.onBoardStart(() => {
+      for (const [channel, mv] of this.heldAdc) this.bridge.setAdc(channel, mv);
+    });
     this.pinManager = pm;
     this.i2cLane = new RemoteI2cLane(bridge.boardId, bridge.boardKind);
     this.uartLane = new RemoteUartLane(bridge.boardId, bridge.boardKind, (unit, bytes) =>
@@ -334,6 +337,21 @@ export class Esp32BridgeShim {
       uart: this.uartLane.poll(this.sensorOwners.values()).uart,
       pulls: this.pullLane.poll().pulls,
     });
+  }
+
+  /**
+   * 3ENG.s: the last level of every analog channel, said again on each start.
+   * A gas or light sensor states its level once, when it is placed, and the
+   * worker that would hear it does not exist yet: analogRead() gave 0 until
+   * somebody moved its slider.
+   */
+  private readonly heldAdc = new Map<number, number>();
+
+  /** 3ENG.s: run `cb` each time the board starts; returns the unsubscribe. */
+  onBoardStart(cb: () => void): () => void {
+    const listeners = this.bridge.startListeners;
+    listeners?.add(cb);
+    return () => { listeners?.delete(cb); };
   }
 
   setPinState(pin: number, state: boolean): void {
@@ -721,6 +739,7 @@ export class Esp32BridgeShim {
     const channel = this.adcChannelForPin(pin);
     if (channel < 0) return false;
     const millivolts = Math.round(voltage * 1000);
+    this.heldAdc.set(channel, millivolts);
     this.bridge.setAdc(channel, millivolts);
     return true;
   }

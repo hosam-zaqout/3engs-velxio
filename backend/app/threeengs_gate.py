@@ -13,7 +13,8 @@ Usage is stored in Firestore `sim_usage/{uid}`.
 A build served from the artifact cache (identical sources already compiled,
 e.g. an unmodified gallery example) is free: /api/compile/start reads the
 pre-check from request.scope["threeengs"], marks cache/dedup hits as free,
-and refuses only NEW builds once the quota is used up. Site admins
+and refuses only NEW builds once the quota is used up. Visitors without an
+account (X-3engs-Guest) get those cached builds and nothing else. Site admins
 (THREEENGS_ADMIN_EMAILS or users/{uid}.role == "admin", verified e-mail) are
 never counted.
 
@@ -166,6 +167,9 @@ def _count(uid: str, pro: bool, token: str = "") -> int:
 def quota_refusal(info: dict):
     """402 body for a NEW build once the weekly quota is used up (called by the route)."""
     from app import threeengs_stats
+    if info.get("guest"):
+        threeengs_stats.log("login")
+        return _deny(401, "login", "أنشئ حساباً مجانياً لتشغيل كودك", "Create a free account to run your own code")
     threeengs_stats.log("quota", info.get("who"))
     return _deny(402, "quota", f"وصلت إلى حد {info['limit']} ترجمة هذا الأسبوع",
                  f"You reached the limit of {info['limit']} compiles this week",
@@ -217,6 +221,11 @@ class ThreeEngsGate(BaseHTTPMiddleware):
 
         hdr = request.headers.get("authorization", "")
         if not hdr.lower().startswith("bearer "):
+            if path.rstrip("/") == SMART and request.headers.get("x-3engs-guest") == "1":
+                # No account: ready builds only (cache hits). "over" makes the
+                # route refuse every new build, so a guest never costs a compile.
+                request.scope["threeengs"] = {"guest": True, "over": True, "free": False}
+                return await call_next(request)
             from app import threeengs_stats
             threeengs_stats.log("login")
             return _deny(401, "login", "سجّل الدخول إلى 3ENG.s أولاً", "Please sign in to 3ENG.s first")

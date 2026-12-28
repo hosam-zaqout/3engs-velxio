@@ -54,6 +54,7 @@ interface BoardOnCanvasProps {
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
   onPinClick: (componentId: string, pinName: string, x: number, y: number) => void;
+  onPinDown?: React.ComponentProps<typeof PinOverlay>['onPinDown'];
   zoom?: number;
 }
 
@@ -69,6 +70,7 @@ export const BoardOnCanvas = ({
   onMouseEnter,
   onMouseLeave,
   onPinClick,
+  onPinDown,
   zoom = 1,
 }: BoardOnCanvasProps) => {
   const { id, boardKind, x, y } = board;
@@ -304,6 +306,7 @@ export const BoardOnCanvas = ({
         componentX={x}
         componentY={y}
         onPinClick={onPinClick}
+        onPinDown={onPinDown}
         showPins={showPins}
         wrapperOffsetX={0}
         wrapperOffsetY={0}

@@ -7,6 +7,8 @@
  *  - SimulatorCanvas.tsx     (decides whether to show the panel on click)
  */
 
+import { RFID_CARDS, SENSOR_MODULES, uidText, type SensorModule } from '../data/sensorModules';
+
 export interface SliderControl {
   type: 'slider';
   key: string;
@@ -617,6 +619,28 @@ export const SENSOR_CONTROLS: Record<string, SensorControlDef> = {
 // in a pure OSS build. Read every SENSOR_CONTROLS lookup through
 // getSensorControl() so overlay-registered sensors surface their slider panel.
 const proSensorControls: Record<string, SensorControlDef> = {};
+
+/** 3ENG.s modules (data/sensorModules.ts): the panel follows the same table. */
+function moduleControls(m: SensorModule): SensorControlDef | null {
+  const controls: SensorControl[] = [];
+  const slider = (key: string, label: string, min: number, max: number, unit: string, defaultValue: number, options?: Record<number, string>) =>
+    controls.push({ type: 'slider', key, label, min, max, step: 1, unit, defaultValue, ...(options ? { options } : {}) });
+  for (const p of m.parts) {
+    if (p.kind === 'switch') slider(p.key, p.label, 0, 1, '', 0, { 0: p.off, 1: p.on });
+    else if (p.kind === 'analog') slider(p.key, p.label, p.min, p.max, p.unit, p.def);
+    else if (p.kind === 'pulse') controls.push({ type: 'button', key: 'trigger', label: p.label });
+    else if (p.kind === 'dht11') { slider('temperature', 'Temperature', 0, 50, '°C', 25); slider('humidity', 'Humidity', 20, 90, '%', 50); }
+    else if (p.kind === 'ds18b20') controls.push({ type: 'slider', key: 'temperature', label: 'Temperature', min: -55, max: 125, step: 0.5, unit: '°C', defaultValue: 25 });
+    else if (p.kind === 'rc522') slider('card', 'Card on the reader', 0, RFID_CARDS.length, '', 0, Object.fromEntries([[0, 'No card'], ...RFID_CARDS.map((c, i) => [i + 1, `${c.name} (${uidText(c.uid)})`])]));
+  }
+  if (!controls.length) return null;
+  const defaultValues = Object.fromEntries(controls.flatMap((c) => (c.type === 'slider' ? [[c.key, c.defaultValue]] : [])));
+  return { title: m.name, controls, defaultValues };
+}
+for (const m of SENSOR_MODULES) {
+  const def = moduleControls(m);
+  if (def) SENSOR_CONTROLS[m.id] = def;
+}
 
 /**
  * Overlay seam — INSTANCE-level control resolution. Catalog sensors key

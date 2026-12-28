@@ -7,7 +7,7 @@
  * DynamicComponent — chip pin names from chip.json get mapped to real
  * Arduino pin numbers based on the diagram's wire connections.
  */
-import { PartSimulationRegistry } from './PartSimulationRegistry';
+import { PartSimulationRegistry, type AnySimulator } from './PartSimulationRegistry';
 import { ChipInstance, decodeWasmBase64, detectSimulatorKind } from '../customChips';
 import { hostsChipsInWorker } from '../customChips/simulatorBridges';
 import { b64ToBytes, inflateZlib, spliceFramebufferRows } from '../customChips/inflateZlib';
@@ -129,15 +129,33 @@ function readGuestClock(sim: unknown): GuestClock | null {
 
 PartSimulationRegistry.register('custom-chip', {
   attachEvents: (_element, simulator, getArduinoPin, componentId) => {
-    const sim = simulator as any;
-
     const component = useSimulatorStore.getState().components.find((c) => c.id === componentId);
     if (!component) {
       console.warn(`[custom-chip] component ${componentId} not found in store`);
       return () => {};
     }
 
-    const props = component.properties as Record<string, unknown>;
+    return attachChipPart(
+      component.properties as Record<string, unknown>,
+      simulator,
+      getArduinoPin,
+      componentId,
+    );
+  },
+});
+
+/**
+ * Run a compiled chip for a canvas component. The custom chip passes its own
+ * properties; a catalogue part whose model is a chip (3ENG.s RC522, DS18B20)
+ * passes the WASM it ships with.
+ */
+export function attachChipPart(
+  props: Record<string, unknown>,
+  simulator: AnySimulator,
+  getArduinoPin: (componentPinName: string) => number | null,
+  componentId: string,
+): () => void {
+    const sim = simulator as any;
     const wasmBase64 = String(props.wasmBase64 ?? '');
     const chipJsonStr = String(props.chipJson ?? '{}');
     if (!wasmBase64) {
@@ -691,5 +709,4 @@ PartSimulationRegistry.register('custom-chip', {
       clearChipDrives(componentId);
       requestElectricalResolve();
     };
-  },
-});
+}
